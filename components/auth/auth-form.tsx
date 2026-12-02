@@ -162,18 +162,6 @@ export function AuthForm({
     }
   }
 
-  async function triggerAuthNotify(body: { type: "welcome" }) {
-    try {
-      await fetch("/api/auth/notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-    } catch {
-      // Non-blocking email notification
-    }
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
@@ -247,7 +235,6 @@ export function AuthForm({
         }
 
         if (data.session) {
-          void triggerAuthNotify({ type: "welcome" });
           router.push(redirectTo);
           router.refresh();
           return;
@@ -288,7 +275,6 @@ export function AuthForm({
       }
 
       clearFailedAttempts(trimmedEmail);
-      void triggerAuthNotify({ type: "welcome" });
       router.push(redirectTo);
       router.refresh();
     } catch (error) {
@@ -345,6 +331,10 @@ export function AuthForm({
 
   async function signInWithOAuth(provider: "github" | "google") {
     setErrorMessage(null);
+    if (isRegister && !acceptedTerms) {
+      setErrorMessage("Accept the Terms and Privacy Notice before creating an account.");
+      return;
+    }
     try {
       const supabase = createSupabaseBrowserClient();
       if (!supabase) {

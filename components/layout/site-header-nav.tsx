@@ -178,7 +178,7 @@ export function MobileNavigation() {
 
       {open ? (
         <div
-          className="absolute inset-x-0 top-full z-50 border-b border-border bg-background px-5 pb-6 pt-4 shadow-[var(--shadow-elevated)] sm:px-8"
+          className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-b border-border bg-background px-5 pb-6 pt-4 shadow-[var(--shadow-elevated)] sm:max-h-[calc(100dvh-5rem)] sm:px-8"
           id={panelId}
         >
           <nav aria-label="Mobile navigation" className="mx-auto max-w-6xl space-y-5">

@@ -67,7 +67,7 @@ export function HeroEmblem({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "relative mx-auto grid size-44 place-items-center sm:size-48 lg:size-[208px]",
+        "relative mx-auto hidden size-48 place-items-center sm:grid lg:size-[208px]",
         className,
       )}
     >
@@ -77,7 +77,7 @@ export function HeroEmblem({ className }: { className?: string }) {
       />
       <Image
         alt="Open Source Software Club emblem"
-        className="relative size-full object-contain drop-shadow-[0_14px_34px_rgba(0,0,0,0.32)]"
+        className="relative size-full object-contain"
         height={256}
         priority
         sizes="(min-width: 1024px) 208px, 192px"

@@ -6,19 +6,19 @@ import "./globals.css";
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-sans-family",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
 });
 
 const bricolageGrotesque = Bricolage_Grotesque({
   variable: "--font-display-family",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["600", "700"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono-family",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500"],
 });
 
 function getMetadataBase(): URL | undefined {
@@ -39,15 +39,15 @@ export const metadata: Metadata = {
   },
   description: "The official open-source community of Sai Vidya Institute of Technology.",
   icons: {
-    icon: "/assets/brand/logo.png",
-    apple: "/assets/brand/logo.png",
+    icon: "/assets/brand/icon.png",
+    apple: "/assets/brand/icon.png",
   },
   openGraph: {
     type: "website",
     siteName: "OSS Club | Sai Vidya Institute of Technology",
     title: "OSS Club | Sai Vidya Institute of Technology",
     description: "The official open-source community of Sai Vidya Institute of Technology.",
-    images: [{ url: "/assets/brand/logo.png", width: 3072, height: 3072, alt: "OSS Club emblem" }],
+    images: [{ url: "/assets/brand/logo.png", width: 512, height: 512, alt: "OSS Club emblem" }],
   },
 };
 

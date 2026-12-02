@@ -3,6 +3,9 @@ import { createServerClient } from "@supabase/ssr";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
 import { sendAuthNotification } from "@/lib/email/auth-notifications";
 
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const sentWelcomeUserIds = new Set<string>();
+
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const isGitHubLink = request.nextUrl.searchParams.get("intent") === "github-link";
@@ -73,11 +76,10 @@ export async function GET(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (
-      user?.email &&
-      !isGitHubLink &&
-      user.user_metadata?.welcome_email_sent !== true
-    ) {
+    const createdAtMs = user?.created_at ? Date.parse(user.created_at) : NaN;
+    const isFreshSignup = Number.isFinite(createdAtMs) && Date.now() - createdAtMs < ONE_DAY_MS;
+
+    if (user?.id && user.email && isFreshSignup && !sentWelcomeUserIds.has(user.id)) {
       const recipientName =
         typeof user.user_metadata?.display_name === "string"
           ? user.user_metadata.display_name
@@ -93,7 +95,7 @@ export async function GET(request: NextRequest) {
       });
 
       if (notifyResult.sent) {
-        await supabase.auth.updateUser({ data: { welcome_email_sent: true } }).catch(() => null);
+        sentWelcomeUserIds.add(user.id);
       }
     }
   } catch (error) {

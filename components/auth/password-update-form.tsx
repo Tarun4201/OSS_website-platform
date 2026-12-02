@@ -6,7 +6,6 @@ import { Eye, EyeOff } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 function hasRequiredComplexity(password: string) {
   return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
@@ -43,24 +42,17 @@ export function PasswordUpdateForm() {
     setSubmitting(true);
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      if (!supabase) {
-        setErrorMessage("Authentication is not configured. Contact a platform administrator.");
-        return;
-      }
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) {
-        setErrorMessage(error.message);
-        return;
-      }
-
-      await fetch("/api/auth/notify", {
+      const response = await fetch("/api/auth/password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "password_updated" }),
-      }).catch(() => null);
+        body: JSON.stringify({ password }),
+      });
 
-      await supabase.auth.signOut({ scope: "others" }).catch(() => null);
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) {
+        setErrorMessage(payload?.error ?? "Could not update password.");
+        return;
+      }
 
       setPassword("");
       setConfirmPassword("");

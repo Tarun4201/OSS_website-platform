@@ -5,6 +5,7 @@ import { AuthForm } from "./auth-form";
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
 const signInWithPasswordMock = vi.fn();
+const signInWithOAuthMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -17,6 +18,7 @@ vi.mock("@/lib/supabase/client", () => ({
   createSupabaseBrowserClient: () => ({
     auth: {
       signInWithPassword: signInWithPasswordMock,
+      signInWithOAuth: signInWithOAuthMock,
     },
   }),
 }));
@@ -25,6 +27,7 @@ describe("AuthForm", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     signInWithPasswordMock.mockReset();
+    signInWithOAuthMock.mockReset();
     pushMock.mockReset();
     refreshMock.mockReset();
   });
@@ -66,12 +69,16 @@ describe("AuthForm", () => {
     expect(submitButton).not.toBeDisabled();
   });
 
-  it("links register consent checkbox to the public /privacy page", () => {
+  it("links register consent checkbox to the public /privacy page and blocks OAuth without consent", () => {
     render(<AuthForm mode="register" redirectTo="/dashboard" />);
 
     expect(screen.getByRole("link", { name: /Privacy & DPDP Notice/i })).toHaveAttribute(
       "href",
       "/privacy",
     );
+
+    fireEvent.click(screen.getByRole("button", { name: "GitHub" }));
+    expect(signInWithOAuthMock).not.toHaveBeenCalled();
+    expect(screen.getByText(/Accept the Terms and Privacy Notice/i)).toBeInTheDocument();
   });
 });
