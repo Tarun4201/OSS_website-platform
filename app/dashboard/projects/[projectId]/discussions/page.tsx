@@ -1,9 +1,16 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { PageShell } from "@/components/layout/page-shell";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireVerifiedUser } from "@/lib/auth/require-verified-user";
 import { getProjectDiscussionData } from "@/lib/project-discussions";
+
+export const metadata: Metadata = {
+  title: "Project discussions",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -20,16 +27,21 @@ export default async function ProjectDiscussionsIndex({ params }: ProjectDiscuss
   if (!data) notFound();
   if (!data.hasAccess) {
     return (
-      <PageShell title={`${data.project.title} discussions`} description="Project team discussion channels.">
-        <section className="mt-8 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12">
-          <h2 className="text-lg font-semibold">Project discussion access is limited</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-            Discussions are available to active project members and authorized project managers.
-          </p>
-          <Link className="mt-5 inline-flex min-h-11 items-center rounded-md border border-[var(--border)] px-4 text-sm font-semibold hover:border-[#56d364] hover:text-[#56d364]" href={`/projects/${data.project.slug}`}>
-            View public project
-          </Link>
-        </section>
+      <PageShell
+        backHref="/dashboard/projects"
+        backLabel="My projects"
+        description="Project team discussion channels."
+        eyebrow="Workspace"
+        title={`${data.project.title} discussions`}
+      >
+        <div className="mt-8">
+          <EmptyState
+            actionHref={`/projects/${data.project.slug}`}
+            actionLabel="View public project"
+            description="Discussions are available to active project members and authorized project managers."
+            title="Project discussion access is limited"
+          />
+        </div>
       </PageShell>
     );
   }
@@ -40,10 +52,16 @@ export default async function ProjectDiscussionsIndex({ params }: ProjectDiscuss
   }
 
   return (
-    <PageShell title={`${data.project.title} discussions`} description="Project team discussion channels.">
-      <p className="mt-8 rounded-md border border-amber-500/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-100">
+    <PageShell
+      backHref="/dashboard/projects"
+      backLabel="My projects"
+      description="Project team discussion channels."
+      eyebrow="Workspace"
+      title={`${data.project.title} discussions`}
+    >
+      <Alert className="mt-8" variant="warning">
         This project does not have a discussion channel yet. Ask a project lead to create one.
-      </p>
+      </Alert>
     </PageShell>
   );
 }

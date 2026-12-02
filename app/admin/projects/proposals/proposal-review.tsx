@@ -1,6 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Textarea } from "@/components/ui/form-controls";
 import {
   reviewProjectProposalAction,
   type ProposalReviewActionState,
@@ -22,39 +26,44 @@ export function ProposalReview({
   }
 
   return (
-    <form action={formAction} className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-      {state.error && (
-        <p aria-live="polite" className="rounded-md border border-red-500/50 bg-red-950/30 px-4 py-3 text-sm text-red-200" role="alert">
-          {state.error}
-        </p>
-      )}
-      {status === "under_review" && (
-        <label className="block">
-          <span className="text-sm font-medium">Reviewer notes</span>
-          <textarea
-            className="mt-2 min-h-28 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
-            maxLength={4000}
-            name="review_notes"
-          />
-          <span className="mt-1.5 block text-xs text-[var(--muted)]">Required when rejecting; optional when approving.</span>
-        </label>
-      )}
-      <div className="flex flex-wrap gap-3">
-        {status === "submitted" ? (
-          <button className="rounded-md bg-[#1f6f3a] px-5 py-3 text-sm font-semibold text-white hover:bg-[#238636] disabled:opacity-60" disabled={pending} name="decision" type="submit" value="under_review">
-            {pending ? "Updating..." : "Start review"}
-          </button>
-        ) : (
-          <>
-            <button className="rounded-md bg-[#1f6f3a] px-5 py-3 text-sm font-semibold text-white hover:bg-[#238636] disabled:opacity-60" disabled={pending} name="decision" type="submit" value="approved">
-              {pending ? "Updating..." : "Approve and create project"}
-            </button>
-            <button className="rounded-md border border-red-500/60 px-5 py-3 text-sm font-semibold text-red-200 hover:bg-red-950/30 disabled:opacity-60" disabled={pending} name="decision" type="submit" value="rejected">
-              {pending ? "Updating..." : "Reject proposal"}
-            </button>
-          </>
+    <Card className="p-5 sm:p-6">
+      <form action={formAction} className="space-y-4">
+        {state.error && (
+          <Alert variant="error">
+            {state.error}
+          </Alert>
         )}
-      </div>
-    </form>
+        {status === "under_review" && (
+          <Field
+            hint="Required when rejecting; optional when approving."
+            htmlFor="proposal-review-notes"
+            label="Reviewer notes"
+          >
+            <Textarea
+              className="min-h-28"
+              id="proposal-review-notes"
+              maxLength={4000}
+              name="review_notes"
+            />
+          </Field>
+        )}
+        <div className="flex flex-wrap gap-3">
+          {status === "submitted" ? (
+            <Button disabled={pending} loading={pending} name="decision" type="submit" value="under_review" variant="primary">
+              {pending ? "Updating..." : "Start review"}
+            </Button>
+          ) : (
+            <>
+              <Button disabled={pending} loading={pending} name="decision" type="submit" value="approved" variant="primary">
+                {pending ? "Updating..." : "Approve and create project"}
+              </Button>
+              <Button disabled={pending} name="decision" type="submit" value="rejected" variant="destructive">
+                {pending ? "Updating..." : "Reject proposal"}
+              </Button>
+            </>
+          )}
+        </div>
+      </form>
+    </Card>
   );
 }

@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import {
   addProjectTaskCommentAction,
   createProjectTaskAction,
@@ -54,6 +58,19 @@ function memberLabel(userId: string | null, names: Record<string, string>): stri
   return names[userId] || "Private profile";
 }
 
+function priorityTone(priority: (typeof projectTaskPriorities)[number]): "danger" | "warning" | "accent" | "muted" {
+  switch (priority) {
+    case "urgent":
+      return "danger";
+    case "high":
+      return "warning";
+    case "medium":
+      return "accent";
+    default:
+      return "muted";
+  }
+}
+
 export function ProjectTaskBoardView({
   projectId,
   tasks,
@@ -94,30 +111,32 @@ export function ProjectTaskBoardView({
         <details className="mb-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
           <summary className="cursor-pointer text-lg font-semibold">Create a task</summary>
           <form action={createProjectTaskAction.bind(null, projectId)} className="mt-5 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium sm:col-span-2">
-              Task title
-              <input className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3" maxLength={200} name="title" required />
-            </label>
-            <label className="text-sm font-medium sm:col-span-2">
-              Description
-              <textarea className="mt-2 min-h-24 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2" maxLength={10000} name="description" />
-            </label>
-            <TaskFields members={members} memberNames={memberNames} />
+            <div className="sm:col-span-2">
+              <Field htmlFor="create-task-title" label="Task title" required>
+                <Input id="create-task-title" maxLength={200} name="title" required />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field htmlFor="create-task-description" label="Description">
+                <Textarea id="create-task-description" maxLength={10000} name="description" />
+              </Field>
+            </div>
+            <TaskFields idPrefix="create-task" memberNames={memberNames} members={members} />
             <input name="status" type="hidden" value="backlog" />
             <input name="position" type="hidden" value="0" />
             <div className="sm:col-span-2">
-              <button className="min-h-11 rounded-md bg-[#1f6f3a] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#238636]" type="submit">
+              <Button type="submit" variant="primary">
                 Create task
-              </button>
+              </Button>
             </div>
           </form>
         </details>
       )}
 
       {clientError && (
-        <p aria-live="polite" className="mb-4 rounded-md border border-red-500/50 bg-red-950/30 px-4 py-3 text-sm text-red-200" role="alert">
+        <Alert className="mb-4" variant="error">
           {clientError}
-        </p>
+        </Alert>
       )}
       <p aria-live="polite" className="sr-only" role="status">
         {isPending ? "Updating task." : ""}
@@ -141,9 +160,9 @@ export function ProjectTaskBoardView({
           >
             <header className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-1 pb-3">
               <h2 className="text-sm font-semibold">{label}</h2>
-              <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--muted)]">
+              <Badge tone="muted">
                 {tasksByStatus.get(status)?.length ?? 0}
-              </span>
+              </Badge>
             </header>
             <ul className="mt-3 space-y-3">
               {(tasksByStatus.get(status) ?? []).map((task) => {
@@ -166,9 +185,9 @@ export function ProjectTaskBoardView({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-semibold leading-5">{task.title}</h3>
-                        <span className="shrink-0 rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                        <Badge className="shrink-0 uppercase tracking-wide" tone={priorityTone(task.priority)}>
                           {task.priority}
-                        </span>
+                        </Badge>
                       </div>
                       {task.description && (
                         <p className="mt-2 whitespace-pre-wrap text-sm leading-5 text-[var(--muted)]">
@@ -201,17 +220,18 @@ export function ProjectTaskBoardView({
 
                       {canUpdate && (
                         <form action={updateProjectTaskStatusAction.bind(null, projectId, task.id)} className="mt-4 flex items-end gap-2">
-                          <label className="min-w-0 flex-1 text-xs font-medium text-[var(--muted)]">
-                            Move task
-                            <select className="mt-1 h-10 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-sm text-[var(--foreground)]" defaultValue={task.status} name="status">
-                              {projectTaskStatuses.map((nextStatus) => (
-                                <option key={nextStatus} value={nextStatus}>{statusLabel(nextStatus)}</option>
-                              ))}
-                            </select>
-                          </label>
-                          <button className="min-h-10 rounded-md border border-[var(--border)] px-3 text-xs font-semibold hover:bg-[var(--background)]" type="submit">
+                          <div className="min-w-0 flex-1">
+                            <Field htmlFor={`move-task-${task.id}`} label="Move task">
+                              <Select className="h-10 text-sm" defaultValue={task.status} id={`move-task-${task.id}`} name="status">
+                                {projectTaskStatuses.map((nextStatus) => (
+                                  <option key={nextStatus} value={nextStatus}>{statusLabel(nextStatus)}</option>
+                                ))}
+                              </Select>
+                            </Field>
+                          </div>
+                          <Button size="sm" type="submit" variant="outline">
                             Save
-                          </button>
+                          </Button>
                         </form>
                       )}
 
@@ -219,34 +239,32 @@ export function ProjectTaskBoardView({
                         <details className="mt-3 border-t border-[var(--border)] pt-3">
                           <summary className="cursor-pointer text-xs font-semibold text-[var(--muted)]">Edit task details</summary>
                           <form action={updateProjectTaskAction.bind(null, projectId, task.id)} className="mt-3 space-y-3">
-                            <label className="block text-xs font-medium">
-                              Title
-                              <input className="mt-1 h-10 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-sm" defaultValue={task.title} maxLength={200} name="title" required />
-                            </label>
-                            <label className="block text-xs font-medium">
-                              Description
-                              <textarea className="mt-1 min-h-20 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-2 text-sm" defaultValue={task.description} maxLength={10000} name="description" />
-                            </label>
+                            <Field htmlFor={`edit-title-${task.id}`} label="Title" required>
+                              <Input className="h-10 text-sm" defaultValue={task.title} id={`edit-title-${task.id}`} maxLength={200} name="title" required />
+                            </Field>
+                            <Field htmlFor={`edit-desc-${task.id}`} label="Description">
+                              <Textarea className="min-h-20 text-sm" defaultValue={task.description} id={`edit-desc-${task.id}`} maxLength={10000} name="description" />
+                            </Field>
                             <TaskFields
-                              dueDate={dateInputValue(task.due_at)}
-                              labels={task.labels.join(", ")}
-                              members={members}
-                              memberNames={memberNames}
-                              priority={task.priority}
                               assigneeId={task.assignee_id ?? ""}
+                              dueDate={dateInputValue(task.due_at)}
+                              idPrefix={`edit-${task.id}`}
+                              labels={task.labels.join(", ")}
+                              memberNames={memberNames}
+                              members={members}
+                              priority={task.priority}
                             />
-                            <label className="block text-xs font-medium">
-                              Status
-                              <select className="mt-1 h-10 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-sm" defaultValue={task.status} name="status">
+                            <Field htmlFor={`edit-status-${task.id}`} label="Status">
+                              <Select className="h-10 text-sm" defaultValue={task.status} id={`edit-status-${task.id}`} name="status">
                                 {projectTaskStatuses.map((nextStatus) => (
                                   <option key={nextStatus} value={nextStatus}>{statusLabel(nextStatus)}</option>
                                 ))}
-                              </select>
-                            </label>
+                              </Select>
+                            </Field>
                             <input name="position" type="hidden" value={task.position} />
-                            <button className="min-h-10 rounded-md bg-[#1f6f3a] px-3 text-xs font-semibold text-white hover:bg-[#238636]" type="submit">
+                            <Button size="sm" type="submit" variant="primary">
                               Save task
-                            </button>
+                            </Button>
                           </form>
                         </details>
                       )}
@@ -280,13 +298,12 @@ export function ProjectTaskBoardView({
                         )}
                         {!isArchived && (
                           <form action={addProjectTaskCommentAction.bind(null, projectId, task.id)} className="mt-4 space-y-2">
-                            <label className="block text-xs font-medium">
-                              Add a comment
-                              <textarea className="mt-1 min-h-16 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-2 text-sm" maxLength={10000} name="body" required />
-                            </label>
-                            <button className="min-h-9 rounded-md border border-[var(--border)] px-3 text-xs font-semibold hover:bg-[var(--background)]" type="submit">
+                            <Field htmlFor={`comment-${task.id}`} label="Add a comment" required>
+                              <Textarea className="min-h-16 text-sm" id={`comment-${task.id}`} maxLength={10000} name="body" required />
+                            </Field>
+                            <Button size="sm" type="submit" variant="outline">
                               Post comment
-                            </button>
+                            </Button>
                           </form>
                         )}
                       </details>
@@ -306,6 +323,7 @@ export function ProjectTaskBoardView({
 }
 
 function TaskFields({
+  idPrefix,
   members,
   memberNames,
   dueDate = "",
@@ -313,6 +331,7 @@ function TaskFields({
   priority = "medium",
   assigneeId = "",
 }: {
+  idPrefix: string;
   members: ProjectMember[];
   memberNames: Record<string, string>;
   dueDate?: string;
@@ -322,33 +341,29 @@ function TaskFields({
 }) {
   return (
     <>
-      <label className="block text-sm font-medium">
-        Priority
-        <select className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm" defaultValue={priority} name="priority">
+      <Field htmlFor={`${idPrefix}-priority`} label="Priority">
+        <Select defaultValue={priority} id={`${idPrefix}-priority`} name="priority">
           {projectTaskPriorities.map((value) => (
             <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>
           ))}
-        </select>
-      </label>
-      <label className="block text-sm font-medium">
-        Assignee
-        <select className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm" defaultValue={assigneeId} name="assignee_id">
+        </Select>
+      </Field>
+      <Field htmlFor={`${idPrefix}-assignee`} label="Assignee">
+        <Select defaultValue={assigneeId} id={`${idPrefix}-assignee`} name="assignee_id">
           <option value="">Unassigned</option>
           {members.map((member) => (
             <option key={member.user_id} value={member.user_id}>
               {memberNames[member.user_id] || `Account ${member.user_id.slice(0, 8)}`}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="block text-sm font-medium">
-        Due date
-        <input className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm" defaultValue={dueDate} name="due_date" type="date" />
-      </label>
-      <label className="block text-sm font-medium">
-        Labels
-        <input className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm" defaultValue={labels} name="labels" placeholder="docs, good-first-issue" />
-      </label>
+        </Select>
+      </Field>
+      <Field htmlFor={`${idPrefix}-due`} label="Due date">
+        <Input defaultValue={dueDate} id={`${idPrefix}-due`} name="due_date" type="date" />
+      </Field>
+      <Field htmlFor={`${idPrefix}-labels`} label="Labels">
+        <Input defaultValue={labels} id={`${idPrefix}-labels`} name="labels" placeholder="docs, good-first-issue" />
+      </Field>
     </>
   );
 }

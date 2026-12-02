@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
+import { z } from "zod";
 import { PageShell } from "@/components/layout/page-shell";
+import { Alert } from "@/components/ui/alert";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/form-controls";
 import { requireVerifiedUser } from "@/lib/auth/require-verified-user";
 import {
   notificationCategories,
@@ -6,8 +13,12 @@ import {
   notificationCategorySchema,
   notificationPreferenceRowSchema,
 } from "@/lib/notification-schema";
-import { z } from "zod";
 import { updateNotificationPreferenceAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "Notification settings",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -46,13 +57,17 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
 
   return (
     <PageShell
-      title="Notification settings"
+      backHref="/dashboard"
+      backLabel="Back to dashboard"
       description="Choose which categories can send email or appear in your in-app notification center."
+      eyebrow="Preferences"
+      maxWidth="5xl"
+      title="Notification settings"
     >
       {savedCategory.success && (
-        <p className="mt-6 rounded-md border border-[#2da44e]/40 bg-[#2da44e]/10 px-4 py-3 text-sm" role="status">
+        <Alert className="mt-6" variant="success">
           {notificationCategoryLabels[savedCategory.data]} preferences saved.
-        </p>
+        </Alert>
       )}
       <div className="mt-8 space-y-4">
         {notificationCategories.map((category) => {
@@ -62,34 +77,28 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           }
 
           return (
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5" key={category}>
+            <Card key={category}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="font-semibold">{notificationCategoryLabels[category]}</h2>
                   {category === "security" && (
-                    <p className="mt-1 text-sm text-[var(--muted)]">Security notices are always delivered.</p>
+                    <p className="mt-1 text-sm text-muted">Security notices are always delivered.</p>
                   )}
                 </div>
                 {category === "security" ? (
-                  <p className="text-sm font-medium text-[#2da44e]">Email and in-app enabled</p>
+                  <StatusBadge tone="success">Email and in-app enabled</StatusBadge>
                 ) : (
-                  <form action={updateNotificationPreferenceAction} className="flex flex-wrap items-center gap-4">
+                  <form action={updateNotificationPreferenceAction} className="flex flex-wrap items-center gap-5">
                     <input name="category" type="hidden" value={category} />
-                    <label className="flex items-center gap-2 text-sm">
-                      <input defaultChecked={preference.in_app_enabled} name="in_app_enabled" type="checkbox" />
-                      In app
-                    </label>
-                    <label className="flex items-center gap-2 text-sm">
-                      <input defaultChecked={preference.email_enabled} name="email_enabled" type="checkbox" />
-                      Email
-                    </label>
-                    <button className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-semibold hover:bg-[var(--background)]" type="submit">
+                    <Checkbox defaultChecked={preference.in_app_enabled} label="In app" name="in_app_enabled" />
+                    <Checkbox defaultChecked={preference.email_enabled} label="Email" name="email_enabled" />
+                    <Button size="sm" type="submit" variant="outline">
                       Save
-                    </button>
+                    </Button>
                   </form>
                 )}
               </div>
-            </section>
+            </Card>
           );
         })}
       </div>

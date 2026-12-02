@@ -7,6 +7,10 @@ import {
   updateProjectProposalAction,
   type ProjectProposalActionState,
 } from "./actions";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import type { ProjectProposal } from "@/lib/project-proposal-schema";
 
 export function ProjectProposalEditor({ proposal }: { proposal?: ProjectProposal }) {
@@ -17,51 +21,64 @@ export function ProjectProposalEditor({ proposal }: { proposal?: ProjectProposal
 
   return (
     <form action={formAction} className="space-y-7">
-      {state.error && (
-        <p aria-live="polite" className="rounded-md border border-red-500/50 bg-red-950/30 px-4 py-3 text-sm text-red-200" role="alert">
-          {state.error}
-        </p>
-      )}
+      {state.error ? <Alert variant="error">{state.error}</Alert> : null}
 
-      <section className="grid gap-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:grid-cols-2 sm:p-6">
-        <Field label="Project title" name="title" defaultValue={proposal?.title} maxLength={120} />
-        <Field label="Project domain" name="domain" defaultValue={proposal?.domain ?? "other"} maxLength={40} hint="Use a lowercase slug, for example web, ai_ml, or developer-tools." />
-        <TextArea label="Short description" name="short_description" defaultValue={proposal?.short_description} maxLength={300} hint="A concise summary for the project directory." />
-        <TextArea label="Problem statement" name="problem_statement" defaultValue={proposal?.problem_statement} maxLength={4000} />
-        <TextArea label="Proposed solution" name="proposed_solution" defaultValue={proposal?.proposed_solution} maxLength={4000} />
-        <TextArea label="Objectives" name="objectives" defaultValue={proposal?.objectives.join("\n")} hint="One objective per line." />
-        <TextArea label="Expected outcomes" name="expected_outcomes" defaultValue={proposal?.expected_outcomes} maxLength={3000} />
-        <TextArea label="Technology stack" name="technologies" defaultValue={proposal?.technologies.join(", ")} hint="Separate technologies with commas or new lines." />
-        <Field label="Timeline" name="timeline" defaultValue={proposal?.timeline} maxLength={300} hint="For example: 10 weeks, September–November." />
-        <TextArea label="Milestones" name="milestones" defaultValue={proposal?.milestones.join("\n")} hint="One milestone per line." />
-        <TextArea label="Required skills" name="required_skills" defaultValue={proposal?.required_skills.join("\n")} hint="One skill per line." />
-        <TextArea label="Proposed team" name="proposed_team" defaultValue={proposal?.proposed_team.join("\n")} hint="One name or handle per line; enter Solo if applicable." />
-        <Field label="Proposed project lead (optional)" name="proposed_project_lead" defaultValue={proposal?.proposed_project_lead ?? ""} maxLength={120} />
-        <Field label="Repository URL (optional)" name="repository_url" defaultValue={proposal?.repository_url ?? ""} type="url" hint="Use an https:// URL." />
-        <Field label="Supporting documentation URL (optional)" name="supporting_documentation_url" defaultValue={proposal?.supporting_documentation_url ?? ""} type="url" hint="Use an https:// URL." />
-        <label className="block">
-          <span className="text-sm font-medium">Visibility</span>
-          <select className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm" defaultValue={proposal?.visibility ?? "public"} name="visibility">
+      <Card className="grid gap-5 sm:grid-cols-2">
+        <ProposalField defaultValue={proposal?.title} label="Project title" maxLength={120} name="title" />
+        <ProposalField
+          defaultValue={proposal?.domain ?? "other"}
+          hint="Use a lowercase slug, for example web, ai_ml, or developer-tools."
+          label="Project domain"
+          maxLength={40}
+          name="domain"
+        />
+        <ProposalTextArea
+          defaultValue={proposal?.short_description}
+          hint="A concise summary for the project directory."
+          label="Short description"
+          maxLength={300}
+          name="short_description"
+        />
+        <ProposalTextArea defaultValue={proposal?.problem_statement} label="Problem statement" maxLength={4000} name="problem_statement" />
+        <ProposalTextArea defaultValue={proposal?.proposed_solution} label="Proposed solution" maxLength={4000} name="proposed_solution" />
+        <ProposalTextArea defaultValue={proposal?.objectives.join("\n")} hint="One objective per line." label="Objectives" name="objectives" />
+        <ProposalTextArea defaultValue={proposal?.expected_outcomes} label="Expected outcomes" maxLength={3000} name="expected_outcomes" />
+        <ProposalTextArea defaultValue={proposal?.technologies.join(", ")} hint="Separate technologies with commas or new lines." label="Technology stack" name="technologies" />
+        <ProposalField defaultValue={proposal?.timeline} hint="For example: 10 weeks, September–November." label="Timeline" maxLength={300} name="timeline" />
+        <ProposalTextArea defaultValue={proposal?.milestones.join("\n")} hint="One milestone per line." label="Milestones" name="milestones" />
+        <ProposalTextArea defaultValue={proposal?.required_skills.join("\n")} hint="One skill per line." label="Required skills" name="required_skills" />
+        <ProposalTextArea defaultValue={proposal?.proposed_team.join("\n")} hint="One name or handle per line; enter Solo if applicable." label="Proposed team" name="proposed_team" />
+        <ProposalField defaultValue={proposal?.proposed_project_lead ?? ""} label="Proposed project lead (optional)" maxLength={120} name="proposed_project_lead" />
+        <ProposalField defaultValue={proposal?.repository_url ?? ""} hint="Use an https:// URL." label="Repository URL (optional)" name="repository_url" type="url" />
+        <ProposalField defaultValue={proposal?.supporting_documentation_url ?? ""} hint="Use an https:// URL." label="Supporting documentation URL (optional)" name="supporting_documentation_url" type="url" />
+        <Field htmlFor="proposal-visibility" label="Visibility">
+          <Select defaultValue={proposal?.visibility ?? "public"} id="proposal-visibility" name="visibility">
             <option value="public">Public</option>
             <option value="registered">Registered users</option>
             <option value="members">Project members</option>
-          </select>
-        </label>
-        <TextArea label="Submission rationale" name="submission_rationale" defaultValue={proposal?.submission_rationale} maxLength={2000} hint="Explain why the project is valuable to the OSS Club community." />
-      </section>
+          </Select>
+        </Field>
+        <ProposalTextArea
+          defaultValue={proposal?.submission_rationale}
+          hint="Explain why the project is valuable to the OSS Club community."
+          label="Submission rationale"
+          maxLength={2000}
+          name="submission_rationale"
+        />
+      </Card>
 
-      <p className="rounded-md border border-[var(--border)] px-4 py-3 text-sm leading-6 text-[var(--muted)]">
+      <Alert variant="info">
         You can save an incomplete draft. All required details are checked when you submit. Approval creates a project listing but does not assign project membership or GitHub permissions.
-      </p>
+      </Alert>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button className="rounded-md border border-[var(--border)] px-5 py-3 text-sm font-semibold hover:bg-[var(--surface)] disabled:opacity-60" disabled={pending} name="intent" type="submit" value="draft">
+        <Button loading={pending} name="intent" type="submit" value="draft" variant="outline">
           {pending ? "Saving..." : "Save draft"}
-        </button>
-        <button className="rounded-md bg-[#1f6f3a] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#238636] disabled:cursor-not-allowed disabled:opacity-60" disabled={pending} name="intent" type="submit" value="submit">
+        </Button>
+        <Button loading={pending} name="intent" type="submit" value="submit" variant="primary">
           {pending ? "Saving..." : "Submit proposal"}
-        </button>
-        <Link className="rounded-md px-5 py-3 text-sm font-semibold hover:bg-[var(--surface)]" href="/dashboard/projects/proposals">
+        </Button>
+        <Link className={buttonClasses({ variant: "ghost" })} href="/dashboard/projects/proposals">
           Cancel
         </Link>
       </div>
@@ -69,7 +86,7 @@ export function ProjectProposalEditor({ proposal }: { proposal?: ProjectProposal
   );
 }
 
-function Field({
+function ProposalField({
   label,
   name,
   defaultValue,
@@ -84,25 +101,24 @@ function Field({
   type?: "text" | "url";
   maxLength?: number;
 }) {
-  const hintId = hint ? `${name}-hint` : undefined;
+  const id = `proposal-${name}`;
+  const hintId = hint ? `${id}-hint` : undefined;
 
   return (
-    <label className="block">
-      <span className="text-sm font-medium">{label}</span>
-      <input
+    <Field hint={hint} htmlFor={id} label={label}>
+      <Input
         aria-describedby={hintId}
-        className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm"
         defaultValue={defaultValue}
+        id={id}
         maxLength={maxLength}
         name={name}
         type={type}
       />
-      {hint && <span className="mt-1.5 block text-xs leading-5 text-[var(--muted)]" id={hintId}>{hint}</span>}
-    </label>
+    </Field>
   );
 }
 
-function TextArea({
+function ProposalTextArea({
   label,
   name,
   defaultValue,
@@ -115,19 +131,18 @@ function TextArea({
   hint?: string;
   maxLength?: number;
 }) {
-  const hintId = hint ? `${name}-hint` : undefined;
+  const id = `proposal-${name}`;
+  const hintId = hint ? `${id}-hint` : undefined;
 
   return (
-    <label className="block sm:col-span-2">
-      <span className="text-sm font-medium">{label}</span>
-      <textarea
+    <Field className="sm:col-span-2" hint={hint} htmlFor={id} label={label}>
+      <Textarea
         aria-describedby={hintId}
-        className="mt-2 min-h-24 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
         defaultValue={defaultValue}
+        id={id}
         maxLength={maxLength}
         name={name}
       />
-      {hint && <span className="mt-1.5 block text-xs leading-5 text-[var(--muted)]" id={hintId}>{hint}</span>}
-    </label>
+    </Field>
   );
 }

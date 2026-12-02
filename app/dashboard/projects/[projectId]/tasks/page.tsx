@@ -1,10 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageShell } from "@/components/layout/page-shell";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireVerifiedUser } from "@/lib/auth/require-verified-user";
 import { getProjectTaskBoard } from "@/lib/project-tasks";
 import { ProjectTaskBoardView } from "./project-task-board";
+
+export const metadata: Metadata = {
+  title: "Project task workspace",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -39,61 +47,63 @@ export default async function ProjectTaskPage({ params, searchParams }: ProjectT
 
   return (
     <PageShell
-      title={`${board.project.title} workspace`}
+      backHref="/dashboard/projects"
+      backLabel="My projects"
       description="Coordinate project work, track task status, and share updates with your team."
+      eyebrow="Workspace"
+      title={`${board.project.title} workspace`}
     >
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/dashboard/projects">
+        <Link className="text-sm font-semibold text-[var(--accent-fg)] hover:underline" href="/dashboard/projects">
           My projects
         </Link>
-        <Link className="text-sm font-semibold text-[#56d364] hover:underline" href={`/projects/${board.project.slug}`}>
+        <Link className="text-sm font-semibold text-[var(--accent-fg)] hover:underline" href={`/projects/${board.project.slug}`}>
           Public project details
         </Link>
-        <Link className="text-sm font-semibold text-[#56d364] hover:underline" href={`/dashboard/projects/${projectId}/discussions`}>
+        <Link className="text-sm font-semibold text-[var(--accent-fg)] hover:underline" href={`/dashboard/projects/${projectId}/discussions`}>
           Project discussions
         </Link>
-        <Link className="text-sm font-semibold text-[#56d364] hover:underline" href={`/dashboard/projects/${projectId}/documentation`}>
+        <Link className="text-sm font-semibold text-[var(--accent-fg)] hover:underline" href={`/dashboard/projects/${projectId}/documentation`}>
           Project documentation
         </Link>
       </div>
 
       {errorMessage && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-red-500/50 bg-red-950/30 px-4 py-3 text-sm text-red-200" role="alert">
+        <Alert className="mt-6" variant="error">
           {errorMessage}
-        </p>
+        </Alert>
       )}
       {updateMessage && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           {updateMessage}
-        </p>
+        </Alert>
       )}
       {commentPosted && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           Comment posted.
-        </p>
+        </Alert>
       )}
 
       {!board.hasAccess ? (
-        <section className="mt-8 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12">
-          <h2 className="text-lg font-semibold">Project workspace access is limited</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-            Task boards are available to active project members and authorized project managers. You can still read the public project information.
-          </p>
-          <Link className="mt-5 inline-flex min-h-11 items-center rounded-md border border-[var(--border)] px-4 text-sm font-semibold hover:border-[#56d364] hover:text-[#56d364]" href={`/projects/${board.project.slug}`}>
-            View public project
-          </Link>
-        </section>
+        <div className="mt-8">
+          <EmptyState
+            actionHref={`/projects/${board.project.slug}`}
+            actionLabel="View public project"
+            description="Task boards are available to active project members and authorized project managers. You can still read the public project information."
+            title="Project workspace access is limited"
+          />
+        </div>
       ) : (
         <>
           {board.project.status === "archived" && (
-            <p className="mt-6 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--muted)]">
+            <Alert className="mt-6" variant="info">
               This project is archived. Tasks and comments are available as read-only history.
-            </p>
+            </Alert>
           )}
           {board.totalTasks > board.tasks.length && (
-            <p className="mt-6 rounded-md border border-amber-500/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-100" role="status">
+            <Alert className="mt-6" variant="warning">
               Showing up to 1,000 tasks. Contact a project manager if you need help finding another task.
-            </p>
+            </Alert>
           )}
           <ProjectTaskBoardView
             canManage={board.canManage && board.project.status !== "archived"}

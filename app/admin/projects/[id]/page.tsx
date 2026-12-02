@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectEditor } from "@/app/admin/projects/project-editor";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
+import { Alert } from "@/components/ui/alert";
+import { buttonClasses } from "@/components/ui/button";
 import { requireProjectManager } from "@/lib/auth/require-project-manager";
 import { getProjectById } from "@/lib/projects";
+
+export const metadata: Metadata = {
+  title: "Edit project",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -18,24 +27,31 @@ export default async function EditProjectPage({ params, searchParams }: EditProj
   if (!project) notFound();
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
-      <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/admin/projects">Back to project management</Link>
-      <h1 className="mt-3 text-3xl font-semibold">Edit project</h1>
-      <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-        Update catalog metadata. GitHub repository statistics remain controlled by synchronization.
-      </p>
-      <nav aria-label="Project workspace actions" className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">
-        <Link className="text-[#56d364] hover:underline" href={`/admin/projects/${id}/members`}>Manage team</Link>
-        <Link className="text-[#56d364] hover:underline" href={`/dashboard/projects/${id}/tasks`}>Open task board</Link>
-      </nav>
+    <AdminPageShell
+      actions={
+        <div className="flex flex-wrap gap-3">
+          <Link className={buttonClasses({ size: "sm", variant: "outline" })} href={`/admin/projects/${id}/members`}>
+            Manage team
+          </Link>
+          <Link className={buttonClasses({ size: "sm", variant: "outline" })} href={`/dashboard/projects/${id}/tasks`}>
+            Open task board
+          </Link>
+        </div>
+      }
+      backHref="/admin/projects"
+      backLabel="Project management"
+      description="Update catalog metadata. GitHub repository statistics remain controlled by synchronization."
+      maxWidth="5xl"
+      title="Edit project"
+    >
       {saved && (
-        <p aria-live="polite" className="mt-5 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           Project {saved === "created" ? "created" : "updated"}.
-        </p>
+        </Alert>
       )}
       <div className="mt-8">
         <ProjectEditor project={project} />
       </div>
-    </main>
+    </AdminPageShell>
   );
 }

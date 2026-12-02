@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { CalendarDays } from "lucide-react";
 import { z } from "zod";
 import { PageShell } from "@/components/layout/page-shell";
-import { registrationStatuses } from "@/lib/event-schema";
+import { StatusBadge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireVerifiedUser } from "@/lib/auth/require-verified-user";
+import { registrationStatuses } from "@/lib/event-schema";
+
+export const metadata: Metadata = {
+  title: "My events",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -97,64 +107,86 @@ export default async function DashboardEventsPage() {
 
   return (
     <PageShell
-      title="My events"
+      backHref="/dashboard"
+      backLabel="Back to dashboard"
       description="Review your registrations and the latest status of events you have joined."
+      eyebrow="Events"
+      maxWidth="5xl"
+      title="My events"
     >
       {registrations.length === 0 ? (
-        <section className="mt-8 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
-          <h2 className="font-semibold">You are not registered for an event</h2>
-          <p className="mt-2 text-sm text-[var(--muted)]">Published events and registration details are listed in the public events calendar.</p>
-          <Link className="mt-5 inline-flex rounded-md bg-[#1f6f3a] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#238636]" href="/events">
-            Browse events
-          </Link>
-        </section>
+        <EmptyState
+          actionHref="/events"
+          actionLabel="Browse events"
+          className="mt-8"
+          description="Published events and registration details are listed in the public events calendar."
+          icon={CalendarDays}
+          title="You are not registered for an event"
+        />
       ) : (
         <ol className="mt-8 space-y-3">
           {registrations.map((registration) => {
             const event = eventsById.get(registration.event_id);
             return (
-              <li className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5" key={registration.event_id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-semibold">
-                      {event ? (
-                        <Link className="hover:text-[#2da44e]" href={`/events/${event.slug}`}>{event.title}</Link>
-                      ) : (
-                        "Event details are no longer public"
-                      )}
-                    </h2>
-                    {event && (
-                      <p className="mt-2 text-sm text-[var(--muted)]">
-                        {formatDate(event.starts_at)}
-                        {event.location ? ` · ${event.location}` : ""}
-                      </p>
-                    )}
-                  </div>
-                  <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold capitalize">
-                    {formatStatus(registration.status)}
-                  </span>
-                </div>
-                <p className="mt-3 text-xs text-[var(--muted)]">
-                  Registered <time dateTime={registration.registered_at}>{formatDate(registration.registered_at)}</time>
-                </p>
-                {(certificatesByEvent.get(registration.event_id) ?? []).length > 0 && (
-                  <ul className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
-                    {(certificatesByEvent.get(registration.event_id) ?? []).map((certificate) => (
-                      <li className="flex flex-wrap items-center gap-3 text-sm" key={certificate.id}>
-                        <span className="font-mono text-xs">{certificate.certificate_number}</span>
-                        <span className="capitalize text-[var(--muted)]">{certificate.status}</span>
-                        <Link className="text-[#56d364] hover:underline" href={`/certificates/${certificate.id}`}>
-                          Verify
-                        </Link>
-                        {certificate.status === "issued" && (
-                          <Link className="text-[#56d364] hover:underline" href={`/api/certificates/${certificate.id}/download`}>
-                            Download PDF
+              <li key={registration.event_id}>
+                <Card>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-semibold">
+                        {event ? (
+                          <Link className="transition-colors hover:text-accent-fg" href={`/events/${event.slug}`}>
+                            {event.title}
                           </Link>
+                        ) : (
+                          "Event details are no longer public"
                         )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                      </h2>
+                      {event && (
+                        <p className="mt-2 text-sm text-muted">
+                          {formatDate(event.starts_at)}
+                          {event.location ? ` · ${event.location}` : ""}
+                        </p>
+                      )}
+                    </div>
+                    <StatusBadge
+                      className="capitalize"
+                      tone={
+                        registration.status === "approved" || registration.status === "registered" || registration.status === "attended"
+                          ? "success"
+                          : registration.status === "rejected" || registration.status === "absent"
+                            ? "danger"
+                            : registration.status === "waitlisted" || registration.status === "pending_approval"
+                              ? "warning"
+                              : "neutral"
+                      }
+                    >
+                      {formatStatus(registration.status)}
+                    </StatusBadge>
+                  </div>
+                  <p className="mt-3 font-mono text-xs text-muted">
+                    Registered <time dateTime={registration.registered_at}>{formatDate(registration.registered_at)}</time>
+                  </p>
+                  {(certificatesByEvent.get(registration.event_id) ?? []).length > 0 && (
+                    <ul className="mt-4 space-y-2 border-t border-border pt-3">
+                      {(certificatesByEvent.get(registration.event_id) ?? []).map((certificate) => (
+                        <li className="flex flex-wrap items-center gap-3 text-sm" key={certificate.id}>
+                          <span className="font-mono text-xs">{certificate.certificate_number}</span>
+                          <StatusBadge className="capitalize" tone={certificate.status === "issued" ? "success" : "danger"}>
+                            {certificate.status}
+                          </StatusBadge>
+                          <Link className="font-semibold text-accent-fg hover:underline" href={`/certificates/${certificate.id}`}>
+                            Verify
+                          </Link>
+                          {certificate.status === "issued" && (
+                            <Link className="font-semibold text-accent-fg hover:underline" href={`/api/certificates/${certificate.id}/download`}>
+                              Download PDF
+                            </Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
               </li>
             );
           })}

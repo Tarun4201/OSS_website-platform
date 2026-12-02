@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/page-shell";
 import { GitHubAccountSettings } from "@/components/profile/github-account-settings";
 import { ProfileEditor } from "@/components/profile/profile-editor";
 import { requireVerifiedUser } from "@/lib/auth/require-verified-user";
 import { profileRowSchema } from "@/lib/profile-schema";
+
+export const metadata: Metadata = {
+  title: "Profile",
+  robots: { index: false, follow: false },
+};
 
 type ProfilePageProps = {
   searchParams: Promise<{ github_link?: string | string[] }>;
@@ -46,7 +52,14 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   const profile = profileRowSchema.parse(profileResult.data);
 
   return (
-    <PageShell title="Profile" description="Manage the information visible across the OSS Club platform.">
+    <PageShell
+      backHref="/dashboard"
+      backLabel="Back to dashboard"
+      description="Manage the information visible across the OSS Club platform."
+      eyebrow="Account"
+      maxWidth="5xl"
+      title="Profile"
+    >
       <ProfileEditor profile={profile} />
       <GitHubAccountSettings
         account={accountResult.data ? {

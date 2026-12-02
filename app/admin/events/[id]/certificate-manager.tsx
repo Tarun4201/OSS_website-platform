@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox, Field as FormField, Input } from "@/components/ui/form-controls";
 import {
   issueEventCertificateAction,
   revokeEventCertificateAction,
@@ -110,43 +114,57 @@ function CertificateTemplateForm({
   const conditions = template?.eligibility_conditions ?? ["attendance"];
 
   return (
-    <form action={formAction} className="mt-5 grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:grid-cols-2">
-      <h3 className="text-lg font-semibold sm:col-span-2">Certificate template</h3>
-      <Field defaultValue={template?.title ?? "Certificate of Participation"} label="Certificate title" name="title" maxLength={120} required />
-      <Field defaultValue={template?.issuer_name ?? "Open Source Software Club"} label="Issuing organization" name="issuer_name" maxLength={120} required />
-      <Field defaultValue={template?.signatory_name ?? ""} label="Signatory name" name="signatory_name" maxLength={120} />
-      <Field defaultValue={template?.signatory_title ?? ""} label="Signatory title" name="signatory_title" maxLength={120} />
-      <label className="block">
-        <span className="text-sm font-medium">Accent color</span>
-        <input
-          className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2"
-          defaultValue={template?.accent_color ?? "#2da44e"}
-          name="accent_color"
-          type="color"
-        />
-      </label>
-      <fieldset className="space-y-2 sm:col-span-2">
-        <legend className="text-sm font-medium">Eligibility requirements</legend>
-        <label className="flex items-center gap-2 text-sm">
-          <input defaultChecked={conditions.includes("attendance")} name="eligibility_conditions" type="checkbox" value="attendance" />
-          Marked attended
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input defaultChecked={conditions.includes("registration_approval")} name="eligibility_conditions" type="checkbox" value="registration_approval" />
-          Registration approved by an organizer
-        </label>
-        <p className="text-xs leading-5 text-[var(--muted)]">
-          Participation duration, assignments, assessments, and project submission are not tracked yet.
-        </p>
-      </fieldset>
-      {state.error && <p className="text-sm text-red-500 sm:col-span-2" role="alert">{state.error}</p>}
-      {state.success && <p className="text-sm text-[#2da44e] sm:col-span-2" role="status">{state.success}</p>}
-      <div className="sm:col-span-2">
-        <button className="rounded-md bg-[#1f6f3a] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#238636] disabled:opacity-60" disabled={pending} type="submit">
-          {pending ? "Saving..." : "Save template"}
-        </button>
-      </div>
-    </form>
+    <Card className="mt-5 p-5">
+      <form action={formAction} className="grid gap-4 sm:grid-cols-2">
+        <h3 className="text-lg font-semibold sm:col-span-2">Certificate template</h3>
+        <Field defaultValue={template?.title ?? "Certificate of Participation"} label="Certificate title" name="title" maxLength={120} required />
+        <Field defaultValue={template?.issuer_name ?? "Open Source Software Club"} label="Issuing organization" name="issuer_name" maxLength={120} required />
+        <Field defaultValue={template?.signatory_name ?? ""} label="Signatory name" name="signatory_name" maxLength={120} />
+        <Field defaultValue={template?.signatory_title ?? ""} label="Signatory title" name="signatory_title" maxLength={120} />
+        <FormField htmlFor="cert-accent_color" label="Accent color">
+          <input
+            className="h-11 w-full rounded-md border border-[var(--control-border)] bg-[var(--background)] px-2"
+            defaultValue={template?.accent_color ?? "#2da44e"}
+            id="cert-accent_color"
+            name="accent_color"
+            type="color"
+          />
+        </FormField>
+        <fieldset className="space-y-2 sm:col-span-2">
+          <legend className="text-sm font-medium">Eligibility requirements</legend>
+          <Checkbox
+            defaultChecked={conditions.includes("attendance")}
+            label="Marked attended"
+            name="eligibility_conditions"
+            value="attendance"
+          />
+          <Checkbox
+            defaultChecked={conditions.includes("registration_approval")}
+            label="Registration approved by an organizer"
+            name="eligibility_conditions"
+            value="registration_approval"
+          />
+          <p className="text-xs leading-5 text-[var(--muted)]">
+            Participation duration, assignments, assessments, and project submission are not tracked yet.
+          </p>
+        </fieldset>
+        {state.error && (
+          <div className="sm:col-span-2">
+            <Alert variant="error">{state.error}</Alert>
+          </div>
+        )}
+        {state.success && (
+          <div className="sm:col-span-2">
+            <Alert variant="success">{state.success}</Alert>
+          </div>
+        )}
+        <div className="sm:col-span-2">
+          <Button disabled={pending} loading={pending} type="submit" variant="primary">
+            {pending ? "Saving..." : "Save template"}
+          </Button>
+        </div>
+      </form>
+    </Card>
   );
 }
 
@@ -176,7 +194,7 @@ function RegistrationCertificate({
           </p>
         )}
         {latestCertificate?.status === "revoked" && (
-          <p className="mt-2 text-xs text-amber-500">
+          <p className="mt-2 text-xs text-[var(--warning-fg)]">
             Previous certificate revoked: {latestCertificate.revocation_reason}
           </p>
         )}
@@ -185,7 +203,7 @@ function RegistrationCertificate({
       {activeCertificate ? (
         <div className="flex flex-wrap items-start gap-3">
           <Link
-            className="rounded-md border border-[var(--border)] px-3 py-2 text-xs font-semibold hover:bg-[var(--surface)]"
+            className={buttonClasses({ size: "sm", variant: "outline" })}
             href={`/api/certificates/${activeCertificate.id}/download`}
           >
             Download PDF
@@ -212,12 +230,12 @@ function IssueCertificate({
   return (
     <div className="flex flex-col items-end gap-2">
       <form action={formAction}>
-        <button className="rounded-md bg-[#1f6f3a] px-3 py-2 text-xs font-semibold text-white hover:bg-[#238636] disabled:opacity-60" disabled={pending} type="submit">
+        <Button disabled={pending} loading={pending} size="sm" type="submit" variant="primary">
           {pending ? "Issuing..." : "Issue certificate"}
-        </button>
+        </Button>
       </form>
-      {state.error && <p className="max-w-xs text-right text-xs text-red-500" role="alert">{state.error}</p>}
-      {state.success && <p className="text-right text-xs text-[#2da44e]" role="status">{state.success}</p>}
+      {state.error && <p className="max-w-xs text-right text-xs text-[var(--danger-fg)]" role="alert">{state.error}</p>}
+      {state.success && <p className="text-right text-xs text-[var(--success-fg)]" role="status">{state.success}</p>}
     </div>
   );
 }
@@ -234,19 +252,19 @@ function RevokeCertificate({
 
   return (
     <form action={formAction} className="flex flex-col items-end gap-2">
-      <input
+      <Input
         aria-label={`Reason for revoking ${certificate.certificate_number}`}
-        className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:w-64"
+        className="h-9 text-xs sm:w-64"
         maxLength={1000}
         name="reason"
         placeholder="Revocation reason"
         required
       />
-      <button className="rounded-md border border-red-500/50 px-3 py-2 text-xs font-semibold text-red-400 hover:bg-red-950/30 disabled:opacity-60" disabled={pending} type="submit">
+      <Button disabled={pending} size="sm" type="submit" variant="destructive">
         {pending ? "Revoking..." : "Revoke"}
-      </button>
-      {state.error && <p className="max-w-xs text-right text-xs text-red-500" role="alert">{state.error}</p>}
-      {state.success && <p className="text-right text-xs text-[#2da44e]" role="status">{state.success}</p>}
+      </Button>
+      {state.error && <p className="max-w-xs text-right text-xs text-[var(--danger-fg)]" role="alert">{state.error}</p>}
+      {state.success && <p className="text-right text-xs text-[var(--success-fg)]" role="status">{state.success}</p>}
     </form>
   );
 }
@@ -263,14 +281,13 @@ function Field({
   required?: boolean;
 }) {
   return (
-    <label className="block">
-      <span className="text-sm font-medium">{label}</span>
-      <input
-        className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm"
+    <FormField htmlFor={`cert-${name}`} label={label} required={attributes.required}>
+      <Input
+        id={`cert-${name}`}
         name={name}
         {...attributes}
       />
-    </label>
+    </FormField>
   );
 }
 

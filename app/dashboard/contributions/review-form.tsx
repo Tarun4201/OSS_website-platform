@@ -5,6 +5,9 @@ import {
   reviewContributionRequestAction,
   type ContributionActionState,
 } from "@/app/contributions/actions";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, Textarea } from "@/components/ui/form-controls";
 import type { ContributionRequest } from "@/lib/contribution-schema";
 
 export function ContributionReviewForm({ request }: { request: ContributionRequest }) {
@@ -14,38 +17,45 @@ export function ContributionReviewForm({ request }: { request: ContributionReque
     {},
   );
   const decisions = request.status === "submitted"
-    ? [{ value: "under_review", label: "Start review" }, { value: "expired", label: "Expire" }]
-    : [{ value: "approved", label: "Approve" }, { value: "rejected", label: "Reject" }, { value: "expired", label: "Expire" }];
+    ? [
+        { value: "under_review", label: "Start review", variant: "secondary" as const },
+        { value: "expired", label: "Expire", variant: "outline" as const },
+      ]
+    : [
+        { value: "approved", label: "Approve", variant: "primary" as const },
+        { value: "rejected", label: "Reject", variant: "destructive" as const },
+        { value: "expired", label: "Expire", variant: "outline" as const },
+      ];
 
   return (
-    <form action={action} className="mt-5 grid gap-3 border-t border-[var(--border)] pt-4">
-      <label className="grid gap-1.5 text-sm font-medium">
-        Review notes
-        <textarea
-          className="min-h-20 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 font-normal"
+    <form action={action} className="mt-5 grid gap-4 border-t border-border pt-4">
+      <Field htmlFor={`review-notes-${request.id}`} label="Review notes">
+        <Textarea
+          id={`review-notes-${request.id}`}
           maxLength={4000}
           name="review_notes"
           placeholder="Feedback for the contributor; a reason is required to reject."
           rows={3}
         />
-      </label>
-      {state.error && <p className="text-sm text-red-300" role="alert">{state.error}</p>}
+      </Field>
+      {state.error ? <Alert variant="error">{state.error}</Alert> : null}
       <div className="flex flex-wrap gap-2">
-        {decisions.map(({ value, label }) => (
-          <button
-            className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-semibold hover:border-[#56d364] disabled:opacity-60"
-            disabled={pending}
+        {decisions.map(({ value, label, variant }) => (
+          <Button
             key={value}
+            loading={pending}
             name="decision"
+            size="sm"
             type="submit"
             value={value}
+            variant={variant}
           >
             {pending ? "Saving…" : label}
-          </button>
+          </Button>
         ))}
       </div>
       {request.status === "approved" && (
-        <p className="text-xs text-[var(--muted)]">
+        <p className="text-xs text-muted">
           The assignment must still be made manually on GitHub.
         </p>
       )}

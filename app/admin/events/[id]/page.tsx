@@ -1,10 +1,17 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventEditor } from "@/app/admin/events/event-editor";
 import { EventAttendance } from "@/app/admin/events/[id]/attendance";
 import { EventRegistrationReview } from "@/app/admin/events/[id]/registration-review";
 import { CertificateManager } from "@/app/admin/events/[id]/certificate-manager";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
+import { Alert } from "@/components/ui/alert";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
+
+export const metadata: Metadata = {
+  title: "Edit event",
+  robots: { index: false, follow: false },
+};
 import { getManagedEventById } from "@/lib/events";
 import { registrationStatuses } from "@/lib/event-schema";
 import {
@@ -111,16 +118,17 @@ export default async function EditEventPage({ params, searchParams }: EditEventP
   }));
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
-      <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/admin/events">Back to event management</Link>
-      <h1 className="mt-3 text-3xl font-semibold">Edit event</h1>
-      <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-        Update event details and publication status.
-      </p>
+    <AdminPageShell
+      backHref="/admin/events"
+      backLabel="Event management"
+      description="Update event details and publication status."
+      maxWidth="5xl"
+      title="Edit event"
+    >
       {saved && (
-        <p className="mt-5 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           Event {saved === "created" ? "created" : "updated"}.
-        </p>
+        </Alert>
       )}
       <div className="mt-8">
         <EventEditor event={event} />
@@ -141,7 +149,7 @@ export default async function EditEventPage({ params, searchParams }: EditEventP
         registrations={certificateRegistrations}
         template={template}
       />
-    </main>
+    </AdminPageShell>
   );
 }
 

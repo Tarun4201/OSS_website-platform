@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   addSponsorCommunicationAction,
   saveSponsorAction,
@@ -21,18 +22,18 @@ import {
 
 const initialState: SponsorActionState = {};
 const inputClass =
-  "mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm";
+  "mt-2 h-11 w-full rounded-md border border-[var(--control-border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] hover:border-[var(--foreground)]/60";
 const textAreaClass =
-  "mt-2 min-h-20 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm";
+  "mt-2 min-h-20 w-full rounded-md border border-[var(--control-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] hover:border-[var(--foreground)]/60";
 
 function StatusNotice({ state }: { state: SponsorActionState }) {
   return (
     <>
       {state.error ? (
-        <p className="text-sm text-red-400 sm:col-span-2">{state.error}</p>
+        <p className="text-sm text-[var(--danger-fg)] sm:col-span-2" role="alert">{state.error}</p>
       ) : null}
       {state.success ? (
-        <p className="text-sm text-[#56d364] sm:col-span-2">{state.success}</p>
+        <p className="text-sm text-[var(--success-fg)] sm:col-span-2" role="status">{state.success}</p>
       ) : null}
     </>
   );
@@ -108,13 +109,9 @@ function SponsorTierForm({ canApprove, tier }: { canApprove: boolean; tier?: Adm
       </div>
       <StatusNotice state={state} />
       <div className="sm:col-span-2">
-        <button
-          className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-          disabled={pending}
-          type="submit"
-        >
+        <Button disabled={pending} loading={pending} size="sm" type="submit" variant="primary">
           {pending ? "Saving..." : tier ? "Save tier changes" : "Create tier"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -126,9 +123,9 @@ export function SponsorTierApprovalControl({ tier, canApprove }: { tier: AdminSp
   if (!canApprove) return null;
   return (
     <form action={formAction} className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4">
-      <button className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-semibold disabled:opacity-60" disabled={pending} type="submit">
+      <Button disabled={pending} size="sm" type="submit" variant="outline">
         {pending ? "Saving..." : tier.is_approved ? "Remove approval" : "Approve tier"}
-      </button>
+      </Button>
       <StatusNotice state={state} />
     </form>
   );
@@ -208,13 +205,9 @@ export function CreateSponsorForm({ tiers }: { tiers: AdminSponsorTier[] }) {
       </label>
       <StatusNotice state={state} />
       <div className="sm:col-span-2">
-        <button
-          className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-          disabled={pending}
-          type="submit"
-        >
+        <Button disabled={pending} loading={pending} size="sm" type="submit" variant="primary">
           {pending ? "Saving..." : "Add sponsor"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -274,20 +267,16 @@ export function SponsorAdminControls({
       ) : null}
       {canApprove ? (
         <form action={approveFormAction} className="flex flex-wrap items-center gap-3">
-          <button
-            className="rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--background)] disabled:opacity-60"
-            disabled={approvePending}
-            type="submit"
-          >
+          <Button disabled={approvePending} size="sm" type="submit" variant="outline">
             {sponsor.is_approved_public
               ? "Remove from public directory"
               : "Approve for public directory"}
-          </button>
+          </Button>
           {approveState.error ? (
-            <span className="text-xs text-red-400">{approveState.error}</span>
+            <span className="text-xs text-[var(--danger-fg)]" role="alert">{approveState.error}</span>
           ) : null}
           {approveState.success ? (
-            <span className="text-xs text-[#56d364]">{approveState.success}</span>
+            <span className="text-xs text-[var(--success-fg)]" role="status">{approveState.success}</span>
           ) : null}
         </form>
       ) : null}

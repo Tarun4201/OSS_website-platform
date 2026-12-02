@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   reviewMembershipRenewalAction,
   setManagedMembershipStatusAction,
@@ -9,7 +10,8 @@ import {
 } from "@/app/admin/memberships/actions";
 
 const initialState: MembershipActionState = {};
-const fieldClassName = "min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3";
+const fieldClassName =
+  "min-h-11 w-full rounded-md border border-[var(--control-border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] hover:border-[var(--foreground)]/60";
 
 export function MembershipLifecycleSettingsForm({
   gracePeriodDays,
@@ -45,15 +47,11 @@ export function MembershipLifecycleSettingsForm({
         />
       </label>
       <div className="sm:col-span-2">
-        <button
-          className="min-h-11 rounded-md bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
-          disabled={pending}
-          type="submit"
-        >
+        <Button disabled={pending} loading={pending} type="submit" variant="primary">
           {pending ? "Saving..." : "Save lifecycle policy"}
-        </button>
-        {state.error && <p className="mt-3 text-sm text-red-400" role="alert">{state.error}</p>}
-        {state.success && <p className="mt-3 text-sm text-[#56d364]" role="status">{state.success}</p>}
+        </Button>
+        {state.error && <p className="mt-3 text-sm text-[var(--danger-fg)]" role="alert">{state.error}</p>}
+        {state.success && <p className="mt-3 text-sm text-[var(--success-fg)]" role="status">{state.success}</p>}
       </div>
     </form>
   );
@@ -71,34 +69,35 @@ export function MembershipRenewalReview({ requestId }: { requestId: string }) {
           New last active day (UTC)
           <input className={`${fieldClassName} mt-2`} name="expiration_date" required type="date" />
         </label>
-        <button
-          className="min-h-11 rounded-md bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
+        <Button
           disabled={approving || rejecting}
+          loading={approving}
           type="submit"
+          variant="primary"
         >
           {approving ? "Approving..." : "Approve renewal"}
-        </button>
+        </Button>
         <label className="text-sm font-medium sm:col-span-2">
           Reviewer note (optional)
           <textarea className={`${fieldClassName} mt-2 min-h-20 py-2`} maxLength={2000} name="reviewer_note" />
         </label>
       </form>
-      {approveState.error && <p className="text-sm text-red-400" role="alert">{approveState.error}</p>}
+      {approveState.error && <p className="text-sm text-[var(--danger-fg)]" role="alert">{approveState.error}</p>}
       <form action={rejectAction} className="flex flex-wrap items-end gap-3">
         <input name="decision" type="hidden" value="reject" />
         <label className="min-w-60 flex-1 text-sm font-medium">
           Note for declined request (optional)
           <input className={`${fieldClassName} mt-2`} maxLength={2000} name="reviewer_note" type="text" />
         </label>
-        <button
-          className="min-h-11 rounded-md border border-[var(--border)] px-4 font-semibold hover:border-red-400 disabled:opacity-60"
+        <Button
           disabled={approving || rejecting}
           type="submit"
+          variant="outline"
         >
           {rejecting ? "Declining..." : "Decline renewal"}
-        </button>
+        </Button>
       </form>
-      {rejectState.error && <p className="text-sm text-red-400" role="alert">{rejectState.error}</p>}
+      {rejectState.error && <p className="text-sm text-[var(--danger-fg)]" role="alert">{rejectState.error}</p>}
     </div>
   );
 }
@@ -142,15 +141,15 @@ export function ManagedMembershipStatusControl({
         required
         type="text"
       />
-      <button
-        className="min-h-11 rounded-md border border-[var(--border)] px-4 text-sm font-semibold hover:border-red-400 disabled:opacity-60"
+      <Button
         disabled={pending}
         type="submit"
+        variant="outline"
       >
         {pending ? "Saving..." : "Change status"}
-      </button>
-      {state.error && <p className="text-sm text-red-400 sm:col-span-3" role="alert">{state.error}</p>}
-      {state.success && <p className="text-sm text-[#56d364] sm:col-span-3" role="status">{state.success}</p>}
+      </Button>
+      {state.error && <p className="text-sm text-[var(--danger-fg)] sm:col-span-3" role="alert">{state.error}</p>}
+      {state.success && <p className="text-sm text-[var(--success-fg)] sm:col-span-3" role="status">{state.success}</p>}
     </form>
   );
 }

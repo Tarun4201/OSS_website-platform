@@ -1,7 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
+import { Alert } from "@/components/ui/alert";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireProjectManager } from "@/lib/auth/require-project-manager";
 import { projectProposalStatusLabel } from "@/lib/project-proposal-schema";
 import { listProjectProposals } from "@/lib/project-proposals";
+
+export const metadata: Metadata = {
+  title: "Project proposals",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -17,46 +28,49 @@ export default async function AdminProjectProposalsPage({ searchParams }: AdminP
   ]);
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-      <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/admin">Administration</Link>
-      <h1 className="mt-3 text-3xl font-semibold">Project proposals</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-        Review proposals before they become official projects. Approval creates a project listing but does not assign members or repository permissions.
-      </p>
-
+    <AdminPageShell
+      description="Review proposals before they become official projects. Approval creates a project listing but does not assign members or repository permissions."
+      title="Project proposals"
+    >
       {updated && (
-        <p aria-live="polite" className="mt-5 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           Proposal {updated === "rejected" ? "rejected" : "moved into review"}.
-        </p>
+        </Alert>
       )}
 
       {proposals.length === 0 ? (
-        <section className="mt-8 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-14 text-center">
-          <h2 className="text-lg font-semibold">No proposals awaiting review</h2>
-          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[var(--muted)]">
-            Submitted proposals will appear here.
-          </p>
-        </section>
+        <div className="mt-8">
+          <EmptyState
+            description="Submitted proposals will appear here."
+            title="No proposals awaiting review"
+          />
+        </div>
       ) : (
-        <ul className="mt-8 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+        <ul className="mt-8 divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)]">
           {proposals.map((proposal) => (
-            <li className="flex flex-wrap items-center justify-between gap-4 bg-[var(--background)] px-5 py-4 first:rounded-t-xl last:rounded-b-xl" key={proposal.id}>
+            <li className="flex flex-wrap items-center justify-between gap-4 bg-[var(--surface)] px-5 py-4" key={proposal.id}>
               <div>
-                <h2 className="font-semibold">{proposal.title}</h2>
-                <p className="mt-1 text-sm text-[var(--muted)]">
-                  {projectProposalStatusLabel(proposal.status)} · {proposal.domain} · Submitted{" "}
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-semibold">{proposal.title}</h2>
+                  <StatusBadge tone={proposal.status === "under_review" ? "accent" : "warning"}>
+                    {projectProposalStatusLabel(proposal.status)}
+                  </StatusBadge>
+                  <Badge tone="muted">{proposal.domain}</Badge>
+                </div>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  Submitted{" "}
                   <time dateTime={proposal.created_at}>
                     {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(proposal.created_at))}
                   </time>
                 </p>
               </div>
-              <Link className="font-semibold text-[#56d364] hover:underline" href={`/admin/projects/proposals/${proposal.id}`}>
+              <Link className={buttonClasses({ size: "sm", variant: "outline" })} href={`/admin/projects/proposals/${proposal.id}`}>
                 Review <span className="sr-only">{proposal.title}</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </main>
+    </AdminPageShell>
   );
 }

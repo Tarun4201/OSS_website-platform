@@ -1,15 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import {
   AssignLeadershipForm,
   RevokeLeadershipButton,
 } from "@/app/admin/governance/governance-forms";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
+import { buttonClasses } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { requireLeadershipManager } from "@/lib/auth/require-governance";
 import {
   adminUserRowSchema,
   governanceRoleSchema,
   leadershipAssignmentRowSchema,
 } from "@/lib/governance-schema";
+
+export const metadata: Metadata = {
+  title: "Leadership & role governance",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -46,47 +55,40 @@ export default async function AdminRolesPage() {
   const historicalAssignments = assignments.filter((a) => Boolean(a.revoked_at));
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/admin">
-            Back to administration
-          </Link>
-          <h1 className="mt-3 text-3xl font-semibold">Leadership & role governance</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--muted)]">
-            Assign or revoke official leadership designations. Leadership handovers are manual, self-assignment is blocked, and historical records are preserved in audit logs.
-          </p>
-        </div>
+    <AdminPageShell
+      actions={
         <div className="flex flex-wrap gap-3">
-          <Link className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-semibold hover:border-[#56d364]" href="/admin/users">
+          <Link className={buttonClasses({ size: "sm", variant: "outline" })} href="/admin/users">
             Users
           </Link>
-          <Link className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-semibold hover:border-[#56d364]" href="/admin/permissions">
+          <Link className={buttonClasses({ size: "sm", variant: "outline" })} href="/admin/permissions">
             Permission overrides
           </Link>
         </div>
-      </div>
-
-      <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      }
+      description="Assign or revoke official leadership designations. Leadership handovers are manual, self-assignment is blocked, and historical records are preserved in audit logs."
+      title="Leadership & role governance"
+    >
+      <Card className="mt-8 p-5 sm:p-6">
         <h2 className="text-xl font-semibold">Assign leadership designation</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Faculty Coordinators receive no default permissions; grant specific oversight permissions under Permission overrides.
         </p>
         <AssignLeadershipForm roles={roles} users={users} />
-      </section>
+      </Card>
 
-      <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <Card className="mt-8 p-5 sm:p-6">
         <h2 className="text-xl font-semibold">Active leadership ({activeAssignments.length})</h2>
         {activeAssignments.length === 0 ? (
           <p className="mt-4 text-sm text-[var(--muted)]">No active leadership assignments.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+          <ul className="mt-4 divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)]">
             {activeAssignments.map((assignment) => (
-              <li className="flex flex-wrap items-center justify-between gap-4 p-4" key={assignment.assignment_id}>
+              <li className="flex flex-wrap items-center justify-between gap-4 bg-[var(--background)] p-4" key={assignment.assignment_id}>
                 <div>
                   <p className="font-semibold">
                     {assignment.user_display_name || assignment.user_email || "Account removed"} ·{" "}
-                    <span className="text-[#56d364]">{assignment.role_name}</span>
+                    <span className="text-[var(--accent-fg)]">{assignment.role_name}</span>
                   </p>
                   <p className="mt-1 text-xs text-[var(--muted)]">
                     Assigned {formatDateTime(assignment.assigned_at)}
@@ -98,9 +100,9 @@ export default async function AdminRolesPage() {
             ))}
           </ul>
         )}
-      </section>
+      </Card>
 
-      <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <Card className="mt-8 p-5 sm:p-6">
         <h2 className="text-xl font-semibold">Role permission matrix</h2>
         <div className="mt-4 space-y-3">
           {roles.map((role) => (
@@ -112,14 +114,14 @@ export default async function AdminRolesPage() {
             </div>
           ))}
         </div>
-      </section>
+      </Card>
 
       {historicalAssignments.length > 0 && (
-        <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <Card className="mt-8 p-5 sm:p-6">
           <h2 className="text-xl font-semibold">Historical leadership records ({historicalAssignments.length})</h2>
-          <ul className="mt-4 divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+          <ul className="mt-4 divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)]">
             {historicalAssignments.map((assignment) => (
-              <li className="p-4 text-sm" key={assignment.assignment_id}>
+              <li className="bg-[var(--background)] p-4 text-sm" key={assignment.assignment_id}>
                 <p className="font-semibold">
                   {assignment.user_display_name || assignment.user_email || "Account removed"} — {assignment.role_name}
                 </p>
@@ -130,8 +132,8 @@ export default async function AdminRolesPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
-    </main>
+    </AdminPageShell>
   );
 }

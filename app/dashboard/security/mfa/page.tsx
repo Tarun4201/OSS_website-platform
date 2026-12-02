@@ -1,13 +1,25 @@
+import type { Metadata } from "next";
 import { MfaSetup } from "@/components/auth/mfa-setup";
+import { PageShell } from "@/components/layout/page-shell";
+
+export const metadata: Metadata = {
+  title: "Security and MFA",
+  robots: { index: false, follow: false },
+};
 
 export default function MfaPage() {
   return (
-    <main className="mx-auto max-w-xl px-5 py-12 sm:px-8">
-      <h1 className="text-3xl font-semibold">Secure your account</h1>
-      <p className="mt-3 text-[var(--muted)]">
-        Privileged platform access requires a time-based one-time password from an authenticator app.
-      </p>
-      <MfaSetup />
-    </main>
+    <PageShell
+      backHref="/dashboard"
+      backLabel="Back to dashboard"
+      description="Privileged platform access requires a time-based one-time password from an authenticator app."
+      eyebrow="Account security"
+      maxWidth="5xl"
+      title="Secure your account"
+    >
+      <div className="max-w-xl">
+        <MfaSetup />
+      </div>
+    </PageShell>
   );
 }

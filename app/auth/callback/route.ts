@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
+import { sendAuthNotification } from "@/lib/email/auth-notifications";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -65,6 +66,46 @@ export async function GET(request: NextRequest) {
       response.headers.set("Location", new URL(failurePath, request.url).toString());
       return response;
     }
+  }
+
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (
+      user?.email &&
+      !isGitHubLink &&
+      request.cookies.get("oss_welcome_sent")?.value !== "1" &&
+      user.user_metadata?.welcome_email_sent !== true
+    ) {
+      const recipientName =
+        typeof user.user_metadata?.display_name === "string"
+          ? user.user_metadata.display_name
+          : typeof user.user_metadata?.full_name === "string"
+            ? user.user_metadata.full_name
+            : user.email.split("@")[0];
+
+      const notifyResult = await sendAuthNotification({
+        type: "welcome",
+        toEmail: user.email,
+        recipientName,
+        siteUrl: request.nextUrl.origin,
+      });
+
+      response.cookies.set("oss_welcome_sent", "1", {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+      });
+
+      if (notifyResult.sent) {
+        await supabase.auth.updateUser({ data: { welcome_email_sent: true } }).catch(() => null);
+      }
+    }
+  } catch (error) {
+    console.error("Could not process welcome email notification:", error);
   }
 
   return response;

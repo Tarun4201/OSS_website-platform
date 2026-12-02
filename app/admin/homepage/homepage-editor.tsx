@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { homepageSectionKeys, type HomepageContent } from "@/lib/homepage-content-schema";
 import { saveHomepageContentAction, type HomepageActionState } from "./actions";
 
@@ -71,22 +74,23 @@ const sectionLabels = {
   cta: "Call to action",
 } as const;
 
-const fieldClassName = "mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm";
+const fieldClassName =
+  "mt-1 w-full rounded-md border border-[var(--control-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] hover:border-[var(--foreground)]/60";
 
 export function HomepageEditor({ content }: { content: HomepageContent }) {
   const [state, formAction, pending] = useActionState(saveHomepageContentAction, initialState);
 
   return (
     <form action={formAction} className="mt-8 space-y-8">
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <Card className="p-5 sm:p-6">
         <h2 className="text-xl font-semibold">Section visibility and order</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">Disabled sections are hidden from visitors. Set a unique position from 1 to {homepageSectionKeys.length}.</p>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           {[...content.sections].sort((a, b) => a.order - b.order).map((section) => (
-            <div className="flex items-center gap-4 rounded-lg border border-[var(--border)] p-3" key={section.key}>
+            <div className="flex items-center gap-4 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3" key={section.key}>
               <label className="flex min-w-0 flex-1 items-center gap-3 text-sm font-medium">
                 <input
-                  className="size-4 accent-[#56d364]"
+                  className="size-4 accent-[var(--accent)]"
                   defaultChecked={section.enabled}
                   name={`section.${section.key}.enabled`}
                   type="checkbox"
@@ -97,7 +101,7 @@ export function HomepageEditor({ content }: { content: HomepageContent }) {
                 Order
                 <input
                   aria-label={`${sectionLabels[section.key]} order`}
-                  className="w-16 rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-sm text-[var(--foreground)]"
+                  className="w-16 rounded border border-[var(--control-border)] bg-[var(--surface)] px-2 py-1 text-sm text-[var(--foreground)]"
                   defaultValue={section.order}
                   max={homepageSectionKeys.length}
                   min={1}
@@ -109,10 +113,10 @@ export function HomepageEditor({ content }: { content: HomepageContent }) {
             </div>
           ))}
         </div>
-      </section>
+      </Card>
 
       {Array.from(new Set(contentFields.map(({ section }) => section))).map((section) => (
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" key={section}>
+        <Card className="p-5 sm:p-6" key={section}>
           <h2 className="text-xl font-semibold">{section}</h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {contentFields.filter((field) => field.section === section).map((field) => (
@@ -141,29 +145,29 @@ export function HomepageEditor({ content }: { content: HomepageContent }) {
               </label>
             ))}
           </div>
-        </section>
+        </Card>
       ))}
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <Card className="p-5 sm:p-6">
         <h2 className="text-xl font-semibold">Save and publish</h2>
         <label className="mt-4 block max-w-sm text-sm font-medium">
           Schedule time (IST)
           <input className={fieldClassName} name="scheduled_at" type="datetime-local" />
         </label>
         <p className="mt-2 text-xs text-[var(--muted)]">Scheduling publishes this version at the selected future time. Scheduled times must be within one year.</p>
-        {state.error ? <p aria-live="polite" className="mt-4 text-sm text-red-400">{state.error}</p> : null}
+        {state.error ? <Alert className="mt-4" variant="error">{state.error}</Alert> : null}
         <div className="mt-5 flex flex-wrap gap-3">
-          <button className="rounded-md border border-[var(--border)] px-4 py-2 text-sm font-semibold hover:border-[#56d364]/60 disabled:opacity-50" disabled={pending} name="mode" type="submit" value="draft">
+          <Button disabled={pending} name="mode" size="sm" type="submit" value="draft" variant="outline">
             Save draft
-          </button>
-          <button className="rounded-md bg-[#1f6f3a] px-4 py-2 text-sm font-semibold text-white hover:bg-[#238636] disabled:opacity-50" disabled={pending} name="mode" type="submit" value="publish">
+          </Button>
+          <Button disabled={pending} loading={pending} name="mode" size="sm" type="submit" value="publish" variant="primary">
             Publish now
-          </button>
-          <button className="rounded-md border border-[#56d364]/50 px-4 py-2 text-sm font-semibold hover:bg-[#56d364]/10 disabled:opacity-50" disabled={pending} name="mode" type="submit" value="schedule">
+          </Button>
+          <Button disabled={pending} name="mode" size="sm" type="submit" value="schedule" variant="secondary">
             Schedule publish
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
     </form>
   );
 }

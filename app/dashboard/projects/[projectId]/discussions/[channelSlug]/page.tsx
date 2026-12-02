@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageShell } from "@/components/layout/page-shell";
 import { MarkdownContent } from "@/components/markdown-content";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { requireVerifiedUser } from "@/lib/auth/require-verified-user";
 import { getProjectDiscussionData } from "@/lib/project-discussions";
 import {
@@ -11,6 +17,11 @@ import {
   postProjectDiscussionMessageAction,
 } from "../actions";
 import { DiscussionComposer } from "../discussion-composer";
+
+export const metadata: Metadata = {
+  title: "Project discussion channel",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -50,25 +61,28 @@ export default async function ProjectDiscussionPage({
 
   return (
     <PageShell
-      title={`${data.project.title} discussions`}
+      backHref="/dashboard/projects"
+      backLabel="My projects"
       description="Coordinate with your project team in channels. Messages support Markdown, links, code, and teammate mentions."
+      eyebrow="Workspace"
+      title={`${data.project.title} discussions`}
     >
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <Link
-          className="text-sm font-semibold text-[#56d364] hover:underline"
+          className="text-sm font-semibold text-[var(--accent-fg)] hover:underline"
           href="/dashboard/projects"
         >
           My projects
         </Link>
         <div className="flex flex-wrap gap-4">
           <Link
-            className="text-sm font-semibold text-[#56d364] hover:underline"
+            className="text-sm font-semibold text-[var(--accent-fg)] hover:underline"
             href={`/dashboard/projects/${projectId}/tasks`}
           >
             Task workspace
           </Link>
           <Link
-            className="text-sm font-semibold text-[#56d364] hover:underline"
+            className="text-sm font-semibold text-[var(--accent-fg)] hover:underline"
             href={`/projects/${data.project.slug}`}
           >
             Public project details
@@ -77,13 +91,14 @@ export default async function ProjectDiscussionPage({
       </div>
 
       {!data.hasAccess ? (
-        <section className="mt-8 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12">
-          <h2 className="text-lg font-semibold">Project discussion access is limited</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-            Discussions are available to active project members and authorized project managers.
-            You can still read the public project information.
-          </p>
-        </section>
+        <div className="mt-8">
+          <EmptyState
+            actionHref={`/projects/${data.project.slug}`}
+            actionLabel="Public project details"
+            description="Discussions are available to active project members and authorized project managers. You can still read the public project information."
+            title="Project discussion access is limited"
+          />
+        </div>
       ) : (
         <div className="mt-8 grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <aside className="space-y-5">
@@ -94,9 +109,9 @@ export default async function ProjectDiscussionPage({
                   <li key={channel.id}>
                     <Link
                       aria-current={channel.slug === channelSlug ? "page" : undefined}
-                      className={`block rounded-md px-3 py-2 text-sm ${
+                      className={`block rounded-md px-3 py-2 text-sm transition-colors ${
                         channel.slug === channelSlug
-                          ? "bg-[#1f6f3a] font-semibold text-white"
+                          ? "bg-[var(--accent-solid)] font-semibold text-white"
                           : "text-[var(--muted)] hover:bg-[var(--background)] hover:text-[var(--foreground)]"
                       }`}
                       href={`/dashboard/projects/${projectId}/discussions/${channel.slug}`}
@@ -118,37 +133,37 @@ export default async function ProjectDiscussionPage({
                   action={createChannelAction(projectId)}
                   className="mt-4 space-y-3"
                 >
-                  <label className="block text-xs font-medium">
-                    Channel ID
-                    <input
-                      className="mt-1 h-10 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-sm"
+                  <Field htmlFor="channel-slug" label="Channel ID" required>
+                    <Input
+                      className="h-10 font-mono text-sm"
+                      id="channel-slug"
                       maxLength={60}
                       name="slug"
                       pattern="[a-z0-9]+(-[a-z0-9]+)*"
                       placeholder="release-planning"
                       required
                     />
-                  </label>
-                  <label className="block text-xs font-medium">
-                    Channel name
-                    <input
-                      className="mt-1 h-10 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-sm"
+                  </Field>
+                  <Field htmlFor="channel-title" label="Channel name" required>
+                    <Input
+                      className="h-10 text-sm"
+                      id="channel-title"
                       maxLength={80}
                       name="title"
                       required
                     />
-                  </label>
-                  <label className="block text-xs font-medium">
-                    Description
-                    <textarea
-                      className="mt-1 min-h-20 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-2 text-sm"
+                  </Field>
+                  <Field htmlFor="channel-description" label="Description">
+                    <Textarea
+                      className="min-h-20 text-sm"
+                      id="channel-description"
                       maxLength={500}
                       name="description"
                     />
-                  </label>
-                  <button className="min-h-10 rounded-md border border-[var(--border)] px-3 text-xs font-semibold hover:border-[#56d364]" type="submit">
+                  </Field>
+                  <Button size="sm" type="submit" variant="outline">
                     Create channel
-                  </button>
+                  </Button>
                 </form>
               </details>
             )}
@@ -156,27 +171,27 @@ export default async function ProjectDiscussionPage({
 
           <section aria-labelledby="discussion-channel-title" className="min-w-0">
             {data.project.status === "archived" && (
-              <p className="mb-5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--muted)]">
+              <Alert className="mb-5" variant="info">
                 This project is archived. Discussion messages are available as read-only history.
-              </p>
+              </Alert>
             )}
             {first(query.error) && (
-              <p aria-live="polite" className="mb-5 rounded-md border border-red-500/50 bg-red-950/30 px-4 py-3 text-sm text-red-200" role="alert">
+              <Alert className="mb-5" variant="error">
                 {first(query.error)}
-              </p>
+              </Alert>
             )}
             {first(query.posted) === "1" && (
-              <p aria-live="polite" className="mb-5 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+              <Alert className="mb-5" variant="success">
                 Message posted.
-              </p>
+              </Alert>
             )}
             {first(query.updated) === "1" && (
-              <p aria-live="polite" className="mb-5 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+              <Alert className="mb-5" variant="success">
                 Message updated.
-              </p>
+              </Alert>
             )}
 
-            <header className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <Card className="p-5">
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                 {data.project.status === "archived" ? "Read-only" : "Project channel"}
               </p>
@@ -186,12 +201,12 @@ export default async function ProjectDiscussionPage({
               <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
                 {activeChannel?.description || "Project team discussion."}
               </p>
-            </header>
+            </Card>
 
             {data.totalPosts > data.posts.length && (
-              <p className="mt-4 rounded-md border border-amber-500/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-100" role="status">
+              <Alert className="mt-4" variant="warning">
                 Showing the latest {data.posts.length} messages in this channel.
-              </p>
+              </Alert>
             )}
 
             <ol aria-label="Discussion messages" className="mt-5 space-y-4">
@@ -276,14 +291,16 @@ export default async function ProjectDiscussionPage({
             </ol>
 
             {data.posts.length === 0 && (
-              <div className="mt-5 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-10 text-center">
-                <h3 className="font-semibold">No messages yet</h3>
-                <p className="mt-2 text-sm text-[var(--muted)]">Start the conversation with your project team.</p>
+              <div className="mt-5">
+                <EmptyState
+                  description="Start the conversation with your project team."
+                  title="No messages yet"
+                />
               </div>
             )}
 
             {data.project.status !== "archived" && (
-              <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+              <Card className="mt-6 p-5">
                 <DiscussionComposer
                   action={postAction(projectId, channelSlug)}
                   memberNames={data.memberNames}
@@ -291,7 +308,7 @@ export default async function ProjectDiscussionPage({
                   submitLabel="Post message"
                   title="Write a message"
                 />
-              </section>
+              </Card>
             )}
           </section>
         </div>

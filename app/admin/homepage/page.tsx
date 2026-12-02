@@ -1,12 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { HomepageEditor } from "@/app/admin/homepage/homepage-editor";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
+import { Alert } from "@/components/ui/alert";
+import { StatusBadge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireHomepageManager } from "@/lib/auth/require-homepage-manager";
 import {
   homepageContentSchema,
   parsedDefaultHomepageContent,
 } from "@/lib/homepage-content-schema";
+
+export const metadata: Metadata = {
+  title: "Homepage content",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -28,6 +38,17 @@ function formatVersionDate(value: string) {
     timeStyle: "short",
     timeZone: "Asia/Kolkata",
   }).format(new Date(value));
+}
+
+function versionTone(status: "draft" | "scheduled" | "published"): "success" | "accent" | "neutral" {
+  switch (status) {
+    case "published":
+      return "success";
+    case "scheduled":
+      return "accent";
+    default:
+      return "neutral";
+  }
 }
 
 export default async function AdminHomepagePage({
@@ -69,19 +90,14 @@ export default async function AdminHomepagePage({
         : null;
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-      <div>
-        <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/admin">Administration</Link>
-        <h1 className="mt-3 text-3xl font-semibold">Homepage content</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--muted)]">
-          Edit homepage copy, calls to action, section visibility and section order. Images use HTTPS URLs. Saving always creates an immutable revision; restoring an older revision creates another revision rather than overwriting history.
-        </p>
-      </div>
-
+    <AdminPageShell
+      description="Edit homepage copy, calls to action, section visibility and section order. Images use HTTPS URLs. Saving always creates an immutable revision; restoring an older revision creates another revision rather than overwriting history."
+      title="Homepage content"
+    >
       {savedMessage ? (
-        <p className="mt-6 rounded-lg border border-[#56d364]/30 bg-[#56d364]/10 px-4 py-3 text-sm text-[#9be9a8]" role="status">
+        <Alert className="mt-6" variant="success">
           {savedMessage}
-        </p>
+        </Alert>
       ) : null}
 
       <HomepageEditor content={content} />
@@ -90,15 +106,23 @@ export default async function AdminHomepagePage({
         <h2 className="text-2xl font-semibold">Revision history</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">Preview any saved revision or load its content to edit and save it as a new revision.</p>
         {versions.length === 0 ? (
-          <p className="mt-5 rounded-xl border border-dashed border-[var(--border)] px-5 py-8 text-sm text-[var(--muted)]">
-            No saved revisions yet. The public homepage continues to use its built-in default content until you publish a revision.
-          </p>
+          <div className="mt-5">
+            <EmptyState
+              description="The public homepage continues to use its built-in default content until you publish a revision."
+              title="No saved revisions yet"
+            />
+          </div>
         ) : (
-          <ol className="mt-5 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+          <ol className="mt-5 divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)]">
             {versions.map((version) => (
               <li className="flex flex-wrap items-center justify-between gap-4 bg-[var(--surface)] px-4 py-4" key={version.id}>
                 <div>
-                  <p className="font-semibold">Revision {version.revision} <span className="ml-2 rounded-full border border-[var(--border)] px-2 py-0.5 text-xs font-medium capitalize text-[var(--muted)]">{version.status}</span></p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold">Revision {version.revision}</p>
+                    <StatusBadge className="capitalize" tone={versionTone(version.status)}>
+                      {version.status}
+                    </StatusBadge>
+                  </div>
                   <p className="mt-1 text-xs text-[var(--muted)]">
                     Created {formatVersionDate(version.created_at)}
                     {version.scheduled_at ? ` · Scheduled ${formatVersionDate(version.scheduled_at)}` : ""}
@@ -106,14 +130,14 @@ export default async function AdminHomepagePage({
                   </p>
                 </div>
                 <div className="flex gap-4 text-sm font-semibold">
-                  <Link className="text-[#56d364] hover:underline" href={`/admin/homepage/preview/${version.id}`}>Preview</Link>
-                  <Link className="text-[#56d364] hover:underline" href={`/admin/homepage?source=${version.id}`}>Load as new revision</Link>
+                  <Link className="text-[var(--accent-fg)] hover:underline" href={`/admin/homepage/preview/${version.id}`}>Preview</Link>
+                  <Link className="text-[var(--accent-fg)] hover:underline" href={`/admin/homepage?source=${version.id}`}>Load as new revision</Link>
                 </div>
               </li>
             ))}
           </ol>
         )}
       </section>
-    </main>
+    </AdminPageShell>
   );
 }

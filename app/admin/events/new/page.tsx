@@ -1,6 +1,12 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { EventEditor } from "@/app/admin/events/event-editor";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
+
+export const metadata: Metadata = {
+  title: "Create event",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -8,15 +14,16 @@ export default async function NewEventPage() {
   await requireEventManager();
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
-      <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/admin/events">Back to event management</Link>
-      <h1 className="mt-3 text-3xl font-semibold">Create an event</h1>
-      <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-        Publish an event only after the schedule and participation details are confirmed.
-      </p>
+    <AdminPageShell
+      backHref="/admin/events"
+      backLabel="Event management"
+      description="Publish an event only after the schedule and participation details are confirmed."
+      maxWidth="5xl"
+      title="Create an event"
+    >
       <div className="mt-8">
         <EventEditor />
       </div>
-    </main>
+    </AdminPageShell>
   );
 }

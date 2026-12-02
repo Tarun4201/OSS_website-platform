@@ -1,7 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/form-controls";
 import { requireAuditReader } from "@/lib/auth/require-governance";
 import { auditLogRowSchema } from "@/lib/governance-schema";
+
+export const metadata: Metadata = {
+  title: "Audit logs",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -35,19 +46,14 @@ export default async function AdminAuditLogsPage({ searchParams }: AuditLogsPage
   const logs = z.array(auditLogRowSchema).parse(data ?? []);
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-      <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/admin">
-        Back to administration
-      </Link>
-      <h1 className="mt-3 text-3xl font-semibold">Audit logs</h1>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--muted)]">
-        Immutable record of leadership assignments, permission overrides, membership changes, and security-sensitive actions.
-      </p>
-
+    <AdminPageShell
+      description="Immutable record of leadership assignments, permission overrides, membership changes, and security-sensitive actions."
+      title="Audit logs"
+    >
       <form action="/admin/audit-logs" className="mt-6 flex flex-wrap gap-3">
         <label className="sr-only" htmlFor="audit-action-prefix">Filter by action prefix</label>
-        <input
-          className="h-11 min-w-64 flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
+        <Input
+          className="min-w-64 flex-1 bg-[var(--surface)]"
           defaultValue={actionPrefix}
           id="audit-action-prefix"
           maxLength={80}
@@ -55,46 +61,51 @@ export default async function AdminAuditLogsPage({ searchParams }: AuditLogsPage
           placeholder="Filter by action prefix (e.g. leadership_assignments)"
           type="search"
         />
-        <button className="h-11 rounded-md bg-[#1f6f3a] px-4 text-sm font-semibold text-white hover:bg-[#238636]" type="submit">
+        <Button type="submit" variant="primary">
           Filter
-        </button>
+        </Button>
         {actionPrefix && (
-          <Link className="inline-flex h-11 items-center rounded-md border border-[var(--border)] px-4 text-sm font-semibold hover:bg-[var(--surface)]" href="/admin/audit-logs">
+          <Link className={buttonClasses({ variant: "outline" })} href="/admin/audit-logs">
             Clear
           </Link>
         )}
       </form>
 
       {logs.length === 0 ? (
-        <section className="mt-6 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
-          <h2 className="text-lg font-semibold">No matching audit records</h2>
-        </section>
+        <div className="mt-6">
+          <EmptyState
+            description="No audit entries match the current prefix filter."
+            title="No matching audit records"
+          />
+        </div>
       ) : (
         <ul className="mt-6 space-y-3">
           {logs.map((entry) => (
-            <li className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5" key={entry.audit_id}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono text-sm font-semibold text-[#56d364]">{entry.action}</p>
-                  <p className="mt-1 text-xs text-[var(--muted)]">
-                    Actor: {entry.actor_display_name || entry.actor_email || "System"}
-                    {entry.target_type ? ` · Target: ${entry.target_type}` : ""}
-                    {entry.target_id ? ` (${entry.target_id})` : ""}
-                  </p>
+            <li key={entry.audit_id}>
+              <Card className="p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-sm font-semibold text-[var(--accent-fg)]">{entry.action}</p>
+                    <p className="mt-1 text-xs text-[var(--muted)]">
+                      Actor: {entry.actor_display_name || entry.actor_email || "System"}
+                      {entry.target_type ? ` · Target: ${entry.target_type}` : ""}
+                      {entry.target_id ? ` (${entry.target_id})` : ""}
+                    </p>
+                  </div>
+                  <time className="text-xs text-[var(--muted)]" dateTime={entry.created_at}>
+                    {formatDateTime(entry.created_at)}
+                  </time>
                 </div>
-                <time className="text-xs text-[var(--muted)]" dateTime={entry.created_at}>
-                  {formatDateTime(entry.created_at)}
-                </time>
-              </div>
-              {Object.keys(entry.metadata).length > 0 && (
-                <pre className="mt-3 overflow-x-auto rounded-lg bg-[var(--background)] p-3 font-mono text-xs text-[var(--muted)]">
-                  {JSON.stringify(entry.metadata, null, 2)}
-                </pre>
-              )}
+                {Object.keys(entry.metadata).length > 0 && (
+                  <pre className="mt-3 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-xs text-[var(--muted)]">
+                    {JSON.stringify(entry.metadata, null, 2)}
+                  </pre>
+                )}
+              </Card>
             </li>
           ))}
         </ul>
       )}
-    </main>
+    </AdminPageShell>
   );
 }

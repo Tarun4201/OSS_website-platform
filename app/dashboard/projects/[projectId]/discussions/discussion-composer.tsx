@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/form-controls";
 import type { ProjectMember } from "@/lib/project-task-schema";
 
 type DiscussionAction = (formData: FormData) => void | Promise<void>;
@@ -26,6 +28,7 @@ export function DiscussionComposer({
 }: DiscussionComposerProps) {
   const [body, setBody] = useState(initialBody);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const textareaId = useId();
 
   function insertMention(userId: string): void {
     const textarea = textareaRef.current;
@@ -46,10 +49,15 @@ export function DiscussionComposer({
   return (
     <form action={action} className="space-y-4">
       {postId && <input name="post_id" type="hidden" value={postId} />}
-      <label className="block text-sm font-semibold">
-        {title}
+      <Field
+        hint="Markdown is supported. Messages are limited to 10,000 characters."
+        htmlFor={textareaId}
+        label={title}
+        required
+      >
         <textarea
-          className="mt-2 min-h-32 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 font-mono text-sm leading-6"
+          className="min-h-32 w-full rounded-md border border-[var(--control-border)] bg-[var(--background)] px-3 py-2.5 font-mono text-sm leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] transition-colors hover:border-[var(--foreground)]/60"
+          id={textareaId}
           maxLength={10000}
           name="body_markdown"
           onChange={(event) => setBody(event.target.value)}
@@ -58,7 +66,7 @@ export function DiscussionComposer({
           required
           value={body}
         />
-      </label>
+      </Field>
       {members.length > 0 && (
         <fieldset>
           <legend className="text-sm font-semibold">Mention project members</legend>
@@ -71,7 +79,7 @@ export function DiscussionComposer({
               return (
                 <li key={member.user_id}>
                   <button
-                    className="min-h-9 rounded-full border border-[var(--border)] px-3 text-xs font-medium hover:border-[#56d364] hover:text-[#56d364]"
+                    className="min-h-9 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent-fg)] hover:text-[var(--accent-fg)]"
                     onClick={() => insertMention(member.user_id)}
                     type="button"
                   >
@@ -83,13 +91,9 @@ export function DiscussionComposer({
           </ul>
         </fieldset>
       )}
-      <p className="text-xs text-[var(--muted)]">Markdown is supported. Messages are limited to 10,000 characters.</p>
-      <button
-        className="min-h-11 rounded-md bg-[#1f6f3a] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#238636]"
-        type="submit"
-      >
+      <Button type="submit" variant="primary">
         {submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

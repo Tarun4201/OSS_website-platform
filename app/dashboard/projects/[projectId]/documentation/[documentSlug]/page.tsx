@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageShell } from "@/components/layout/page-shell";
 import { MarkdownContent } from "@/components/markdown-content";
+import { Alert } from "@/components/ui/alert";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Textarea } from "@/components/ui/form-controls";
 import { requireVerifiedUser } from "@/lib/auth/require-verified-user";
 import { getProjectDocumentWorkspace } from "@/lib/project-documentation";
 import {
@@ -11,6 +17,11 @@ import {
   updateProjectDocumentAction,
 } from "../actions";
 import { ProjectDocumentEditor } from "../document-editor";
+
+export const metadata: Metadata = {
+  title: "Project document",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -30,6 +41,19 @@ function first(value: string | string[] | undefined): string | undefined {
 
 function statusLabel(status: string): string {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function statusTone(status: string): "success" | "warning" | "danger" | "accent" | "neutral" {
+  switch (status) {
+    case "published":
+      return "success";
+    case "in_review":
+      return "accent";
+    case "changes_requested":
+      return "warning";
+    default:
+      return "neutral";
+  }
 }
 
 function displayDate(value: string): string {
@@ -56,67 +80,69 @@ export default async function ProjectDocumentWorkspacePage({
 
   return (
     <PageShell
-      title={document.title}
+      backHref={`/dashboard/projects/${projectId}/documentation`}
+      backLabel="Documentation workspace"
       description={`Project documentation for ${workspace.project.title}.`}
+      eyebrow="Workspace"
+      title={document.title}
     >
       <nav aria-label="Project documentation navigation" className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">
-        <Link className="text-[#56d364] hover:underline" href={`/dashboard/projects/${projectId}/documentation`}>Documentation workspace</Link>
-        <Link className="text-[#56d364] hover:underline" href={`/projects/${projectSlug}/documentation`}>Reader view</Link>
-        <Link className="text-[#56d364] hover:underline" href={`/dashboard/projects/${projectId}/tasks`}>Task workspace</Link>
+        <Link className="text-[var(--accent-fg)] hover:underline" href={`/dashboard/projects/${projectId}/documentation`}>Documentation workspace</Link>
+        <Link className="text-[var(--accent-fg)] hover:underline" href={`/projects/${projectSlug}/documentation`}>Reader view</Link>
+        <Link className="text-[var(--accent-fg)] hover:underline" href={`/dashboard/projects/${projectId}/tasks`}>Task workspace</Link>
       </nav>
 
       {first(query.error) && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-red-500/50 bg-red-950/30 px-4 py-3 text-sm text-red-200" role="alert">
+        <Alert className="mt-6" variant="error">
           {first(query.error)}
-        </p>
+        </Alert>
       )}
       {first(query.submitted) === "1" && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           Document submitted for core-team review.
-        </p>
+        </Alert>
       )}
       {first(query.updated) === "1" && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           Changes saved as a draft. Submit the document for review before it is republished.
-        </p>
+        </Alert>
       )}
       {first(query.reviewed) === "publish" && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           Document approved and published.
-        </p>
+        </Alert>
       )}
       {first(query.reviewed) === "request_changes" && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-amber-500/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-100" role="status">
+        <Alert className="mt-6" variant="warning">
           Changes requested. The author can update the draft and resubmit it.
-        </p>
+        </Alert>
       )}
       {archived && (
-        <p className="mt-6 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--muted)]">
+        <Alert className="mt-6" variant="info">
           This project is archived. Documentation is read-only.
-        </p>
+        </Alert>
       )}
 
-      <article className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8">
+      <Card className="mt-8 p-5 sm:p-8" elevated>
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+            <Badge tone="muted">
               {document.visibility === "members" ? "Project members" : "Project visibility"}
-            </p>
+            </Badge>
             <h2 className="mt-2 text-xl font-semibold">{document.title}</h2>
             {document.summary && (
               <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--muted)]">{document.summary}</p>
             )}
           </div>
-          <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold">
+          <StatusBadge tone={statusTone(document.status)}>
             {statusLabel(document.status)}
-          </span>
+          </StatusBadge>
         </header>
 
         {workspace.reviewNotes[document.id] && (workspace.canManage || workspace.canReview) && (
-          <div className="mt-5 rounded-md border border-amber-500/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-100">
-            <h3 className="font-semibold">Core-team review feedback</h3>
-            <p className="mt-1 whitespace-pre-wrap">{workspace.reviewNotes[document.id]}</p>
-          </div>
+          <Alert className="mt-5" title="Core-team review feedback" variant="warning">
+            <p className="whitespace-pre-wrap">{workspace.reviewNotes[document.id]}</p>
+          </Alert>
         )}
 
         <div className="mt-6">
@@ -129,7 +155,7 @@ export default async function ProjectDocumentWorkspacePage({
             <time dateTime={document.published_at}>{displayDate(document.published_at)}</time>
           </p>
         )}
-      </article>
+      </Card>
 
       {manage && (
         <div className="mt-6 space-y-4">
@@ -157,50 +183,40 @@ export default async function ProjectDocumentWorkspacePage({
               <p className="mt-2 text-sm text-[var(--muted)]">
                 Reviewers must approve the document before it becomes visible to its intended audience.
               </p>
-              <button className="mt-4 min-h-11 rounded-md border border-[var(--border)] px-4 text-sm font-semibold hover:border-[#56d364]" type="submit">
+              <Button className="mt-4" type="submit" variant="outline">
                 Submit for review
-              </button>
+              </Button>
             </form>
           )}
         </div>
       )}
 
       {workspace.canReview && !archived && document.status === "in_review" && (
-        <section className="mt-6 rounded-xl border border-[#56d364]/40 bg-[var(--surface)] p-5">
+        <section className="mt-6 rounded-xl border border-[var(--accent-fg)]/40 bg-[var(--surface)] p-5">
           <h2 className="text-lg font-semibold">Core-team review</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
             Publishing makes this document visible according to its project visibility and audience setting.
           </p>
           <form action={reviewProjectDocumentAction.bind(null, projectId, document.slug)} className="mt-4 space-y-4">
             <input name="document_id" type="hidden" value={document.id} />
-            <label className="block text-sm font-medium">
-              Review note
-              <textarea
-                className="mt-2 min-h-24 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2"
+            <Field
+              hint="Required when requesting changes; optional when publishing."
+              htmlFor={`review-note-${document.id}`}
+              label="Review note"
+            >
+              <Textarea
+                id={`review-note-${document.id}`}
                 maxLength={2000}
                 name="review_note"
               />
-              <span className="mt-1 block text-xs font-normal text-[var(--muted)]">
-                Required when requesting changes; optional when publishing.
-              </span>
-            </label>
+            </Field>
             <div className="flex flex-wrap gap-3">
-              <button
-                className="min-h-11 rounded-md bg-[#1f6f3a] px-4 text-sm font-semibold text-white hover:bg-[#238636]"
-                name="decision"
-                type="submit"
-                value="publish"
-              >
+              <Button name="decision" type="submit" value="publish" variant="primary">
                 Approve and publish
-              </button>
-              <button
-                className="min-h-11 rounded-md border border-amber-500/50 px-4 text-sm font-semibold text-amber-100 hover:bg-amber-950/30"
-                name="decision"
-                type="submit"
-                value="request_changes"
-              >
+              </Button>
+              <Button name="decision" type="submit" value="request_changes" variant="outline">
                 Request changes
-              </button>
+              </Button>
             </div>
           </form>
         </section>

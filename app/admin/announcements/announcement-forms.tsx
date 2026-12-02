@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   approveAnnouncementAction,
   archiveAnnouncementAction,
@@ -16,8 +17,10 @@ import {
 } from "@/lib/announcement-schema";
 
 const initialState: AnnouncementActionState = {};
-const inputClass = "mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm";
-const textAreaClass = "mt-2 min-h-24 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm";
+const inputClass =
+  "mt-2 h-11 w-full rounded-md border border-[var(--control-border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] hover:border-[var(--foreground)]/60";
+const textAreaClass =
+  "mt-2 min-h-24 w-full rounded-md border border-[var(--control-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] hover:border-[var(--foreground)]/60";
 
 export function CreateAnnouncementForm() {
   return <AnnouncementForm />;
@@ -75,13 +78,9 @@ function AnnouncementForm({ announcement }: { announcement?: AdminAnnouncement }
         <input className={inputClass} defaultValue={values.expires_at} name="expires_at" type="datetime-local" />
       </label>
       <div className="flex items-end">
-        <button
-          className="h-11 rounded-md bg-[#1f6f3a] px-5 text-sm font-semibold text-white hover:bg-[#238636] disabled:opacity-60"
-          disabled={pending}
-          type="submit"
-        >
+        <Button disabled={pending} loading={pending} type="submit" variant="primary">
           {pending ? "Saving..." : announcement ? "Save changes" : "Save draft"}
-        </button>
+        </Button>
       </div>
       <Feedback className="sm:col-span-2" state={state} />
     </form>
@@ -122,54 +121,38 @@ export function AnnouncementAdminControls({
             <label className="text-xs font-medium">
               Schedule (optional UTC)
               <input
-                className="mt-1 block h-9 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-xs"
+                className="mt-1 block h-9 rounded-md border border-[var(--control-border)] bg-[var(--background)] px-2 text-xs text-[var(--foreground)]"
                 name="scheduled_at"
                 type="datetime-local"
               />
             </label>
-            <button
-              className="h-9 rounded-md bg-[#1f6f3a] px-3 text-xs font-semibold text-white hover:bg-[#238636] disabled:opacity-60"
-              disabled={publishing}
-              type="submit"
-            >
+            <Button disabled={publishing} loading={publishing} size="sm" type="submit" variant="primary">
               {publishing ? "Updating..." : announcement.sensitivity === "sensitive" ? "Submit for approval" : "Publish / Schedule"}
-            </button>
+            </Button>
           </form>
         )}
 
         {canApprove && announcement.status === "pending_approval" && (
           <form action={runApprove}>
-            <button
-              className="h-9 rounded-md bg-[#1f6f3a] px-3 text-xs font-semibold text-white hover:bg-[#238636] disabled:opacity-60"
-              disabled={approving}
-              type="submit"
-            >
+            <Button disabled={approving} loading={approving} size="sm" type="submit" variant="primary">
               {approving ? "Approving..." : "Approve"}
-            </button>
+            </Button>
           </form>
         )}
 
         {canManage && announcement.status !== "archived" && (
           <form action={runPin}>
-            <button
-              className="h-9 rounded-md border border-[var(--border)] px-3 text-xs font-semibold hover:border-[#56d364] disabled:opacity-60"
-              disabled={pinning}
-              type="submit"
-            >
+            <Button disabled={pinning} size="sm" type="submit" variant="outline">
               {pinning ? "Saving..." : announcement.pinned ? "Unpin" : "Pin"}
-            </button>
+            </Button>
           </form>
         )}
 
         {canManage && announcement.status !== "archived" && (
           <form action={runArchive}>
-            <button
-              className="h-9 rounded-md border border-[var(--border)] px-3 text-xs font-semibold hover:border-red-400 disabled:opacity-60"
-              disabled={archiving}
-              type="submit"
-            >
+            <Button disabled={archiving} size="sm" type="submit" variant="destructive">
               {archiving ? "Archiving..." : "Archive"}
-            </button>
+            </Button>
           </form>
         )}
       </div>
@@ -186,7 +169,7 @@ function Feedback({ state, className = "" }: { state: AnnouncementActionState; c
   if (!state.error && !state.success) return null;
   return (
     <p
-      className={`${className} text-xs ${state.error ? "text-red-400" : "text-[#56d364]"}`}
+      className={`${className} text-xs ${state.error ? "text-[var(--danger-fg)]" : "text-[var(--success-fg)]"}`}
       role={state.error ? "alert" : "status"}
     >
       {state.error ?? state.success}

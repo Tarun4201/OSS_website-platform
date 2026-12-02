@@ -1,10 +1,22 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
+import { Alert } from "@/components/ui/alert";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Checkbox, Field, Input, Select } from "@/components/ui/form-controls";
 import { requireProjectManager } from "@/lib/auth/require-project-manager";
 import { projectColumns, projectRowSchema, projectStatusLabel } from "@/lib/projects";
 import { projectMemberRowSchema, projectMemberRoles } from "@/lib/project-task-schema";
 import { addProjectMemberAction, removeProjectMemberAction, setProjectMemberRoleAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "Manage project team",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -95,85 +107,80 @@ export default async function ProjectMembersPage({
     .filter((profile) => !activeMemberIds.has(profile.id));
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
-      <Link className="text-sm font-semibold text-[#56d364] hover:underline" href={`/admin/projects/${id}`}>
-        Back to project
-      </Link>
-      <header className="mt-3">
-        <p className="text-sm text-[var(--muted)]">{project.title} · {projectStatusLabel(project.status)}</p>
-        <h1 className="mt-1 text-3xl font-semibold">Manage project team</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Add verified accounts, set team roles, and remove access when a member leaves. Task assignments are cleared when access is removed.
-        </p>
-      </header>
-
+    <AdminPageShell
+      backHref={`/admin/projects/${id}`}
+      backLabel="Back to project"
+      badge={<Badge tone="muted">{projectStatusLabel(project.status)}</Badge>}
+      description="Add verified accounts, set team roles, and remove access when a member leaves. Task assignments are cleared when access is removed."
+      maxWidth="5xl"
+      title={`Manage team · ${project.title}`}
+    >
       {savedMessage && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-green-500/40 bg-green-950/20 px-4 py-3 text-sm text-green-200" role="status">
+        <Alert className="mt-6" variant="success">
           {savedMessage}
-        </p>
+        </Alert>
       )}
       {errorMessage && (
-        <p aria-live="polite" className="mt-6 rounded-md border border-red-500/50 bg-red-950/30 px-4 py-3 text-sm text-red-200" role="alert">
+        <Alert className="mt-6" variant="error">
           {errorMessage}
-        </p>
+        </Alert>
       )}
 
       {project.status === "archived" ? (
-        <p className="mt-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--muted)]">
+        <Alert className="mt-8" variant="info">
           Archived projects are read-only, so team membership cannot be changed.
-        </p>
+        </Alert>
       ) : (
-        <section aria-labelledby="add-member-heading" className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <Card aria-labelledby="add-member-heading" className="mt-8 p-5 sm:p-6">
           <h2 className="text-lg font-semibold" id="add-member-heading">Add a project member</h2>
           <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
             Accounts with public profiles are listed. Only verified email accounts can be added; private profiles remain private and cannot be selected here.
           </p>
           <form action={`/admin/projects/${id}/members`} className="mt-5 flex flex-wrap items-end gap-3" method="get">
-            <label className="min-w-56 flex-1 text-sm font-medium">
-              Search public profiles
-              <input
-                className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm"
-                defaultValue={candidateQuery}
-                maxLength={80}
-                name="q"
-                type="search"
-              />
-            </label>
-            <button className="min-h-11 rounded-md border border-[var(--border)] px-4 text-sm font-semibold hover:bg-[var(--background)]" type="submit">
+            <div className="min-w-56 flex-1">
+              <Field htmlFor="member-search-q" label="Search public profiles">
+                <Input
+                  defaultValue={candidateQuery}
+                  id="member-search-q"
+                  maxLength={80}
+                  name="q"
+                  type="search"
+                />
+              </Field>
+            </div>
+            <Button type="submit" variant="outline">
               Search
-            </button>
+            </Button>
           </form>
           {candidates.length === 0 ? (
             <p className="mt-4 text-sm text-[var(--muted)]">
               No eligible public profiles match this search. Ask the person to verify their email and make their profile public before adding them.
             </p>
           ) : (
-            <form action={addProjectMemberAction.bind(null, id)} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
-              <label className="text-sm font-medium">
-                Account
-                <select className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm" name="user_id" required>
+            <form action={addProjectMemberAction.bind(null, id)} className="mt-4 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+              <Field htmlFor="add-member-user" label="Account" required>
+                <Select id="add-member-user" name="user_id" required>
                   <option value="">Choose a public profile</option>
                   {candidates.map((candidate) => (
                     <option key={candidate.id} value={candidate.id}>
                       {candidate.display_name?.trim() || `Account ${candidate.id.slice(0, 8)}`}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="text-sm font-medium">
-                Role
-                <select className="mt-2 h-11 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm" defaultValue="contributor" name="role">
+                </Select>
+              </Field>
+              <Field htmlFor="add-member-role" label="Role">
+                <Select defaultValue="contributor" id="add-member-role" name="role">
                   {projectMemberRoles.map((role) => (
                     <option key={role} value={role}>{roleLabel(role)}</option>
                   ))}
-                </select>
-              </label>
-              <button className="min-h-11 rounded-md bg-[#1f6f3a] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#238636] disabled:opacity-60" type="submit">
+                </Select>
+              </Field>
+              <Button type="submit" variant="primary">
                 Add member
-              </button>
+              </Button>
             </form>
           )}
-        </section>
+        </Card>
       )}
 
       <section aria-labelledby="team-heading" className="mt-8">
@@ -182,54 +189,62 @@ export default async function ProjectMembersPage({
           <p className="text-sm text-[var(--muted)]">{members.filter((member) => member.status === "active").length} active</p>
         </div>
         {members.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-[var(--border)] px-5 py-10 text-center text-sm text-[var(--muted)]">
-            No project members have been added yet.
-          </p>
+          <div className="mt-4">
+            <EmptyState
+              description="Add verified accounts above to build out this project team."
+              title="No project members have been added yet"
+            />
+          </div>
         ) : (
-          <ul className="mt-4 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+          <ul className="mt-4 divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)]">
             {members.map((member) => (
-              <li className="flex flex-wrap items-start justify-between gap-5 bg-[var(--surface)] px-5 py-5 first:rounded-t-xl last:rounded-b-xl" key={member.id}>
+              <li className="flex flex-wrap items-start justify-between gap-5 bg-[var(--surface)] px-5 py-5" key={member.id}>
                 <div>
                   <h3 className="font-semibold">
                     {memberNames.get(member.user_id) || `Account ${member.user_id.slice(0, 8)}`}
                   </h3>
-                  <p className="mt-1 text-sm text-[var(--muted)]">
-                    {roleLabel(member.role)} · {roleLabel(member.status)}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                    <Badge tone="accent">{roleLabel(member.role)}</Badge>
+                    <StatusBadge tone={member.status === "active" ? "success" : "muted"}>
+                      {roleLabel(member.status)}
+                    </StatusBadge>
                     {member.status === "active" && (
-                      <>
-                        {" · Joined "}
+                      <span>
+                        Joined{" "}
                         <time dateTime={member.joined_at}>
                           {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(member.joined_at))}
                         </time>
-                      </>
+                      </span>
                     )}
-                  </p>
+                  </div>
                 </div>
                 {project.status !== "archived" && member.status === "active" && (
                   <div className="flex flex-wrap items-start gap-4">
                     <form action={setProjectMemberRoleAction.bind(null, id, member.user_id)} className="flex items-end gap-2">
-                      <label className="text-xs font-medium text-[var(--muted)]">
-                        Change role
-                        <select className="mt-1 h-10 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-sm text-[var(--foreground)]" defaultValue={member.role} name="role">
+                      <Field htmlFor={`member-role-${member.id}`} label="Change role">
+                        <Select className="h-10 text-sm" defaultValue={member.role} id={`member-role-${member.id}`} name="role">
                           {projectMemberRoles.map((role) => (
                             <option key={role} value={role}>{roleLabel(role)}</option>
                           ))}
-                        </select>
-                      </label>
-                      <button className="min-h-10 rounded-md border border-[var(--border)] px-3 text-sm font-semibold hover:bg-[var(--background)]" type="submit">
+                        </Select>
+                      </Field>
+                      <Button size="sm" type="submit" variant="outline">
                         Save
-                      </button>
+                      </Button>
                     </form>
                     <details className="text-sm">
-                      <summary className="min-h-10 cursor-pointer py-2 font-semibold text-red-300">Remove access</summary>
-                      <form action={removeProjectMemberAction.bind(null, id, member.user_id)} className="mt-2 rounded-md border border-red-500/30 p-3">
-                        <label className="flex max-w-xs items-start gap-2 text-xs leading-5 text-[var(--muted)]">
-                          <input className="mt-1 size-4 accent-red-500" name="confirm" required type="checkbox" />
-                          I confirm this member should lose project access and have task assignments cleared.
-                        </label>
-                        <button className="mt-3 rounded-md bg-red-700 px-3 py-2 text-xs font-semibold text-white hover:bg-red-600" type="submit">
+                      <summary className="min-h-10 cursor-pointer py-2 font-semibold text-[var(--danger-fg)]">Remove access</summary>
+                      <form action={removeProjectMemberAction.bind(null, id, member.user_id)} className="mt-2 rounded-md border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-3">
+                        <div className="max-w-xs">
+                          <Checkbox
+                            label="I confirm this member should lose project access and have task assignments cleared."
+                            name="confirm"
+                            required
+                          />
+                        </div>
+                        <Button className="mt-3" size="sm" type="submit" variant="destructive">
                           Remove member
-                        </button>
+                        </Button>
                       </form>
                     </details>
                   </div>
@@ -239,6 +254,6 @@ export default async function ProjectMembersPage({
           </ul>
         )}
       </section>
-    </main>
+    </AdminPageShell>
   );
 }

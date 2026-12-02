@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import {
@@ -7,8 +8,17 @@ import {
   RecruitmentStatusControl,
   ReviewerAssignmentForm,
 } from "@/app/admin/recruitment/recruitment-forms";
+import { AdminPageShell } from "@/components/layout/admin-page-shell";
+import { StatusBadge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireRecruitmentManager } from "@/lib/auth/require-recruitment-manager";
 import { recruitmentStatusSchema } from "@/lib/recruitment-schema";
+
+export const metadata: Metadata = {
+  title: "Recruitment management",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -178,31 +188,23 @@ export default async function AdminRecruitmentPage({ searchParams }: AdminRecrui
   const canMakeFinalDecision = decisionPermissionResult.data === true;
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-      <Link className="text-sm font-semibold text-[#56d364] hover:underline" href="/admin">
-        Back to administration
-      </Link>
-      <div className="mt-3">
-        <h1 className="text-3xl font-semibold">Recruitment management</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--muted)]">
-          Manage application windows, assign reviewers, schedule interviews, record evaluations, and make final decisions.
-          Applications and resumes are visible only to authorized recruitment staff.
-        </p>
-      </div>
-
-      <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <AdminPageShell
+      description="Manage application windows, assign reviewers, schedule interviews, record evaluations, and make final decisions. Applications and resumes are visible only to authorized recruitment staff."
+      title="Recruitment management"
+    >
+      <Card className="mt-8 p-5 sm:p-6">
         <h2 className="text-xl font-semibold">Recruitment cycles</h2>
         <CreateRecruitmentCycleForm />
         {cycles.length === 0 ? (
           <p className="mt-5 text-sm text-[var(--muted)]">Create a cycle to start accepting applications.</p>
         ) : (
-          <ul className="mt-5 divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+          <ul className="mt-5 divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)]">
             {cycles.map((cycle) => (
-              <li className="flex flex-wrap items-center justify-between gap-4 p-4" key={cycle.cycle_id}>
+              <li className="flex flex-wrap items-center justify-between gap-4 bg-[var(--background)] p-4" key={cycle.cycle_id}>
                 <div>
                   <Link
                     aria-current={selectedCycle?.cycle_id === cycle.cycle_id ? "page" : undefined}
-                    className="font-semibold text-[#56d364] hover:underline"
+                    className="font-semibold text-[var(--accent-fg)] hover:underline"
                     href={`/admin/recruitment?cycle=${cycle.cycle_id}`}
                   >
                     {cycle.name}
@@ -213,9 +215,9 @@ export default async function AdminRecruitmentPage({ searchParams }: AdminRecrui
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs capitalize">
+                  <StatusBadge className="capitalize" tone={cycle.status === "open" ? "success" : "muted"}>
                     {cycle.status}
-                  </span>
+                  </StatusBadge>
                   {cycle.status !== "closed" ? (
                     <RecruitmentCycleStatusControl cycleId={cycle.cycle_id} nextStatus="closed" />
                   ) : (
@@ -226,7 +228,7 @@ export default async function AdminRecruitmentPage({ searchParams }: AdminRecrui
             ))}
           </ul>
         )}
-      </section>
+      </Card>
 
       <section className="mt-8" aria-labelledby="recruitment-applications-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -244,13 +246,19 @@ export default async function AdminRecruitmentPage({ searchParams }: AdminRecrui
         </div>
 
         {!selectedCycle ? (
-          <p className="mt-4 rounded-xl border border-dashed border-[var(--border)] p-6 text-sm text-[var(--muted)]">
-            Create a recruitment cycle to begin.
-          </p>
+          <div className="mt-4">
+            <EmptyState
+              description="Create a recruitment cycle above to start accepting applications."
+              title="No recruitment cycles yet"
+            />
+          </div>
         ) : applicationsWithResumeLinks.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-[var(--border)] p-6 text-sm text-[var(--muted)]">
-            No applications have been submitted for this cycle.
-          </p>
+          <div className="mt-4">
+            <EmptyState
+              description="Submitted candidate applications for this cycle will appear here."
+              title="No applications for this cycle"
+            />
+          </div>
         ) : (
           <ul className="mt-5 space-y-5">
             {applicationsWithResumeLinks.map((application) => (
@@ -266,7 +274,7 @@ export default async function AdminRecruitmentPage({ searchParams }: AdminRecrui
           </ul>
         )}
       </section>
-    </main>
+    </AdminPageShell>
   );
 }
 
@@ -331,7 +339,7 @@ function RecruitmentApplicationCard({
 
       {application.resumeUrl && (
         <p className="mt-4">
-          <a className="text-sm font-semibold text-[#56d364] hover:underline" href={application.resumeUrl} rel="noreferrer" target="_blank">
+          <a className="text-sm font-semibold text-[var(--accent-fg)] hover:underline" href={application.resumeUrl} rel="noreferrer" target="_blank">
             View private resume
           </a>
         </p>
@@ -471,7 +479,7 @@ function ProfileLink({ label, href }: { label: string; href: string }) {
     <div>
       <dt className="text-xs font-medium text-[var(--muted)]">{label}</dt>
       <dd className="mt-1 text-sm">
-        <a className="text-[#56d364] hover:underline" href={href} rel="noreferrer" target="_blank">
+        <a className="text-[var(--accent-fg)] hover:underline" href={href} rel="noreferrer" target="_blank">
           {href}
         </a>
       </dd>

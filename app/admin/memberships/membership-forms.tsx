@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/form-controls";
 import {
   createMembershipInvitationAction,
   reviewMembershipRequestAction,
@@ -16,24 +18,20 @@ export function MembershipInvitationForm() {
   return (
     <form action={formAction} className="mt-5 flex flex-col gap-3 sm:flex-row">
       <label className="sr-only" htmlFor="membership-invitation-email">Email address</label>
-      <input
+      <Input
         autoComplete="email"
-        className="h-11 min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3"
+        className="min-w-0 flex-1"
         id="membership-invitation-email"
         name="email"
         placeholder="person@example.com"
         required
         type="email"
       />
-      <button
-        className="h-11 rounded-md bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
-        disabled={pending}
-        type="submit"
-      >
+      <Button disabled={pending} loading={pending} type="submit" variant="primary">
         {pending ? "Sending..." : "Send invitation"}
-      </button>
-      {state.error && <p className="text-sm text-red-400 sm:basis-full" role="alert">{state.error}</p>}
-      {state.success && <p className="text-sm text-[#56d364] sm:basis-full" role="status">{state.success}</p>}
+      </Button>
+      {state.error && <p className="text-sm text-[var(--danger-fg)] sm:basis-full" role="alert">{state.error}</p>}
+      {state.success && <p className="text-sm text-[var(--success-fg)] sm:basis-full" role="status">{state.success}</p>}
     </form>
   );
 }
@@ -55,34 +53,35 @@ export function MembershipRequestReview({
           <label className="mb-2 block text-sm font-medium" htmlFor={`expiration-${membershipId}`}>
             Last active day (UTC)
           </label>
-          <input
-            className="h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3"
+          <Input
             id={`expiration-${membershipId}`}
             name="expiration_date"
             required
             type="date"
           />
         </div>
-        <button
-          className="h-11 rounded-md bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
+        <Button
           disabled={approving || rejecting}
+          loading={approving}
           type="submit"
+          variant="primary"
         >
           {approving ? "Approving..." : "Approve"}
-        </button>
+        </Button>
       </form>
-      {approveState.error && <p className="text-sm text-red-400" role="alert">{approveState.error}</p>}
+      {approveState.error && <p className="text-sm text-[var(--danger-fg)]" role="alert">{approveState.error}</p>}
       <form action={rejectAction}>
         <input name="decision" type="hidden" value="reject" />
-        <button
-          className="h-10 rounded-md border border-[var(--border)] px-4 text-sm font-semibold hover:border-red-400 disabled:opacity-60"
+        <Button
           disabled={approving || rejecting}
+          size="sm"
           type="submit"
+          variant="outline"
         >
           {rejecting ? "Declining..." : "Decline request"}
-        </button>
+        </Button>
       </form>
-      {rejectState.error && <p className="text-sm text-red-400" role="alert">{rejectState.error}</p>}
+      {rejectState.error && <p className="text-sm text-[var(--danger-fg)]" role="alert">{rejectState.error}</p>}
     </div>
   );
 }
@@ -93,14 +92,15 @@ export function RevokeMembershipInvitation({ invitationId }: { invitationId: str
 
   return (
     <form action={formAction}>
-      <button
-        className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-semibold hover:border-red-400 disabled:opacity-60"
+      <Button
         disabled={pending}
+        size="sm"
         type="submit"
+        variant="outline"
       >
         {pending ? "Revoking..." : "Revoke"}
-      </button>
-      {state.error && <p className="mt-2 text-sm text-red-400" role="alert">{state.error}</p>}
+      </Button>
+      {state.error && <p className="mt-2 text-sm text-[var(--danger-fg)]" role="alert">{state.error}</p>}
     </form>
   );
 }

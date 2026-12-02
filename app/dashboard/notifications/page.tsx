@@ -1,9 +1,19 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { Bell } from "lucide-react";
+import { z } from "zod";
 import { PageShell } from "@/components/layout/page-shell";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireVerifiedUser } from "@/lib/auth/require-verified-user";
 import { notificationCategoryLabels, notificationRowSchema } from "@/lib/notification-schema";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "./actions";
-import { z } from "zod";
+
+export const metadata: Metadata = {
+  title: "Notifications",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 
@@ -38,59 +48,71 @@ export default async function NotificationsPage() {
 
   return (
     <PageShell
-      title="Notifications"
-      description="Updates about your membership, projects, and activity on the OSS Club platform."
-    >
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-[var(--muted)]">
-          {unreadCount === 0 ? "You are all caught up." : `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}.`}
-        </p>
-        {unreadCount > 0 && (
+      actions={
+        unreadCount > 0 ? (
           <form action={markAllNotificationsReadAction}>
-            <button className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-semibold hover:bg-[var(--surface)]" type="submit">
+            <Button size="sm" type="submit" variant="outline">
               Mark all as read
-            </button>
+            </Button>
           </form>
-        )}
-      </div>
+        ) : undefined
+      }
+      backHref="/dashboard"
+      backLabel="Back to dashboard"
+      description="Updates about your membership, projects, and activity on the OSS Club platform."
+      eyebrow="Inbox"
+      maxWidth="5xl"
+      title="Notifications"
+    >
+      <p className="mt-6 font-mono text-xs text-muted">
+        {unreadCount === 0 ? "You are all caught up." : `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}.`}
+      </p>
 
       {notifications.length === 0 ? (
-        <section className="mt-6 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
-          <h2 className="font-semibold">No notifications yet</h2>
-          <p className="mt-2 text-sm text-[var(--muted)]">Important account and community updates will appear here.</p>
-        </section>
+        <EmptyState
+          className="mt-6"
+          description="Important account and community updates will appear here."
+          icon={Bell}
+          title="No notifications yet"
+        />
       ) : (
         <ol className="mt-6 space-y-3">
           {notifications.map((notification) => {
             const href = getInternalHref(notification.href);
             return (
               <li
-                className={`rounded-xl border p-5 ${notification.read_at ? "border-[var(--border)] bg-[var(--background)]" : "border-[#2da44e]/40 bg-[var(--surface)]"}`}
+                className={`rounded-xl border p-5 transition-colors ${
+                  notification.read_at
+                    ? "border-border bg-background"
+                    : "border-accent-fg/45 bg-surface"
+                }`}
                 key={notification.id}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                      {notificationCategoryLabels[notification.category]}
-                      {!notification.read_at && <span className="ml-2 text-[#2da44e]">Unread</span>}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs uppercase tracking-wide text-muted">
+                        {notificationCategoryLabels[notification.category]}
+                      </span>
+                      {!notification.read_at && <StatusBadge tone="accent">Unread</StatusBadge>}
+                    </div>
                     <h2 className="mt-2 font-semibold">{notification.title}</h2>
                   </div>
-                  <time className="text-xs text-[var(--muted)]" dateTime={notification.created_at}>
+                  <time className="font-mono text-xs text-muted" dateTime={notification.created_at}>
                     {formatDate(notification.created_at)}
                   </time>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--muted)]">{notification.body}</p>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted">{notification.body}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-4">
                   {href && (
-                    <Link className="text-sm font-semibold text-[#2da44e] hover:underline" href={href}>
+                    <Link className="text-sm font-semibold text-accent-fg hover:underline" href={href}>
                       View details
                     </Link>
                   )}
                   {!notification.read_at && (
                     <form action={markNotificationReadAction}>
                       <input name="notification_id" type="hidden" value={notification.id} />
-                      <button className="text-sm font-semibold text-[var(--muted)] hover:text-[var(--foreground)]" type="submit">
+                      <button className="min-h-9 text-sm font-semibold text-muted transition-colors hover:text-foreground" type="submit">
                         Mark as read
                       </button>
                     </form>

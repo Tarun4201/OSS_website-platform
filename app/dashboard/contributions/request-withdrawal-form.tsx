@@ -5,6 +5,8 @@ import {
   withdrawContributionRequestAction,
   type ContributionActionState,
 } from "@/app/contributions/actions";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 
 export function RequestWithdrawalForm({ requestId }: { requestId: string }) {
   const actionWithRequest = withdrawContributionRequestAction.bind(null, requestId);
@@ -14,15 +16,11 @@ export function RequestWithdrawalForm({ requestId }: { requestId: string }) {
   );
 
   return (
-    <form action={action} className="mt-3">
-      {state.error && <p className="mb-2 text-sm text-red-300" role="alert">{state.error}</p>}
-      <button
-        className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm hover:border-red-400 disabled:opacity-60"
-        disabled={pending}
-        type="submit"
-      >
+    <form action={action} className="mt-4 space-y-2">
+      {state.error ? <Alert variant="error">{state.error}</Alert> : null}
+      <Button loading={pending} size="sm" type="submit" variant="destructive">
         {pending ? "Withdrawing…" : "Withdraw request"}
-      </button>
+      </Button>
     </form>
   );
 }

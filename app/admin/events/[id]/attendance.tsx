@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { updateEventAttendanceAction, type EventActionState } from "@/app/admin/events/actions";
 import { registrationStatuses } from "@/lib/event-schema";
 
@@ -12,6 +15,24 @@ type AttendanceRegistration = {
   status: (typeof registrationStatuses)[number];
   registeredAt: string;
 };
+
+function statusTone(status: AttendanceRegistration["status"]): "success" | "warning" | "danger" | "muted" | "neutral" {
+  switch (status) {
+    case "attended":
+    case "approved":
+    case "registered":
+      return "success";
+    case "absent":
+    case "rejected":
+    case "cancelled":
+      return "danger";
+    case "pending_approval":
+    case "waitlisted":
+      return "warning";
+    default:
+      return "muted";
+  }
+}
 
 export function EventAttendance({
   eventId,
@@ -43,19 +64,19 @@ export function EventAttendance({
       </div>
 
       {!eventEnded && (
-        <p className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--muted)]">
+        <Alert className="mt-4" variant="info">
           Attendance can be recorded after the event ends.
-        </p>
+        </Alert>
       )}
 
       {registrations.length === 0 ? (
-        <p className="mt-4 rounded-lg border border-dashed border-[var(--border)] p-6 text-sm text-[var(--muted)]">
+        <p className="mt-4 rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface)] p-6 text-sm text-[var(--muted)]">
           No one has registered for this event yet.
         </p>
       ) : (
         <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--border)]">
           <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
-            <thead className="bg-[var(--surface)] text-xs uppercase tracking-wide text-[var(--muted)]">
+            <thead className="sticky top-0 bg-[var(--surface)] text-xs uppercase tracking-wide text-[var(--muted)]">
               <tr>
                 <th className="px-4 py-3 font-medium">Attendee</th>
                 <th className="px-4 py-3 font-medium">Registered</th>
@@ -65,12 +86,16 @@ export function EventAttendance({
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {registrations.map((registration) => (
-                <tr key={registration.id}>
+                <tr className="bg-[var(--background)]" key={registration.id}>
                   <td className="px-4 py-4 font-medium">{registration.displayName || "Attendee"}</td>
                   <td className="px-4 py-4 text-[var(--muted)]">
                     <time dateTime={registration.registeredAt}>{formatDate(registration.registeredAt)}</time>
                   </td>
-                  <td className="px-4 py-4 capitalize">{registration.status.replaceAll("_", " ")}</td>
+                  <td className="px-4 py-4">
+                    <StatusBadge className="capitalize" tone={statusTone(registration.status)}>
+                      {registration.status.replaceAll("_", " ")}
+                    </StatusBadge>
+                  </td>
                   <td className="px-4 py-4 text-right">
                     {eventEnded && isAttendanceEligible(registration.status) ? (
                       <AttendanceControls eventId={eventId} registration={registration} />
@@ -101,27 +126,30 @@ function AttendanceControls({
   return (
     <div className="inline-flex flex-col items-end gap-2">
       <form action={formAction} className="flex flex-wrap justify-end gap-2">
-        <button
-          className="rounded-md border border-[var(--border)] px-3 py-2 text-xs font-semibold hover:bg-[var(--surface)] disabled:opacity-60"
+        <Button
           disabled={pending || registration.status === "attended"}
+          loading={pending}
           name="status"
+          size="sm"
           type="submit"
           value="attended"
+          variant="outline"
         >
           {pending ? "Saving..." : "Mark attended"}
-        </button>
-        <button
-          className="rounded-md border border-[var(--border)] px-3 py-2 text-xs font-semibold hover:bg-[var(--surface)] disabled:opacity-60"
+        </Button>
+        <Button
           disabled={pending || registration.status === "absent"}
           name="status"
+          size="sm"
           type="submit"
           value="absent"
+          variant="outline"
         >
           Mark absent
-        </button>
+        </Button>
       </form>
-      {state.error && <p className="max-w-xs text-right text-xs text-red-500" role="alert">{state.error}</p>}
-      {state.success && <p className="text-right text-xs text-[#2da44e]" role="status">{state.success}</p>}
+      {state.error && <p className="max-w-xs text-right text-xs text-[var(--danger-fg)]" role="alert">{state.error}</p>}
+      {state.success && <p className="text-right text-xs text-[var(--success-fg)]" role="status">{state.success}</p>}
     </div>
   );
 }

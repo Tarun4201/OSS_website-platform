@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
 import { reviewEventRegistrationAction, type EventActionState } from "@/app/admin/events/actions";
 import { registrationStatuses } from "@/lib/event-schema";
 
@@ -34,11 +35,11 @@ export function EventRegistrationReview({
       </p>
 
       {pendingRegistrations.length === 0 ? (
-        <p className="mt-4 rounded-lg border border-dashed border-[var(--border)] p-6 text-sm text-[var(--muted)]">
+        <p className="mt-4 rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface)] p-6 text-sm text-[var(--muted)]">
           There are no registrations to review.
         </p>
       ) : (
-        <ul className="mt-4 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+        <ul className="mt-4 divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
           {pendingRegistrations.map((registration) => (
             <li className="flex flex-wrap items-center justify-between gap-4 p-4" key={registration.id}>
               <div>
@@ -70,29 +71,32 @@ function ReviewControls({
   return (
     <div className="flex flex-col items-end gap-2">
       <form action={formAction} className="flex flex-wrap justify-end gap-2">
-        <button
+        <Button
           aria-label={`Approve registration for ${attendeeName}`}
-          className="rounded-md bg-[#1f6f3a] px-3 py-2 text-xs font-semibold text-white hover:bg-[#238636] disabled:cursor-not-allowed disabled:opacity-60"
           disabled={pending}
+          loading={pending}
           name="decision"
+          size="sm"
           type="submit"
           value="approve"
+          variant="primary"
         >
           {pending ? "Saving..." : "Approve"}
-        </button>
-        <button
+        </Button>
+        <Button
           aria-label={`Reject registration for ${attendeeName}`}
-          className="rounded-md border border-[var(--border)] px-3 py-2 text-xs font-semibold hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-60"
           disabled={pending}
           name="decision"
+          size="sm"
           type="submit"
           value="reject"
+          variant="outline"
         >
           Reject
-        </button>
+        </Button>
       </form>
-      {state.error && <p className="max-w-xs text-right text-xs text-red-500" role="alert">{state.error}</p>}
-      {state.success && <p className="text-right text-xs text-[#2da44e]" role="status">{state.success}</p>}
+      {state.error && <p className="max-w-xs text-right text-xs text-[var(--danger-fg)]" role="alert">{state.error}</p>}
+      {state.success && <p className="text-right text-xs text-[var(--success-fg)]" role="status">{state.success}</p>}
     </div>
   );
 }
