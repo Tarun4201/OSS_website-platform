@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
@@ -56,7 +56,6 @@ export function AuthForm({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -75,11 +74,27 @@ export function AuthForm({
   const departmentId = useId();
   const passwordId = useId();
   const confirmId = useId();
-  const rememberId = useId();
   const termsId = useId();
 
   const strength = evaluatePasswordStrength(password);
   const isLockedOut = lockoutUntil !== null;
+
+  useEffect(() => {
+    if (lockoutUntil === null) return;
+    const remainingMs = Math.max(0, lockoutUntil - Date.now());
+    const timer = window.setTimeout(() => {
+      setLockoutUntil(null);
+      try {
+        if (email.trim()) {
+          window.sessionStorage.removeItem(getAttemptStorageKey(email));
+        }
+      } catch {
+        // Non-blocking storage guard
+      }
+    }, remainingMs);
+
+    return () => window.clearTimeout(timer);
+  }, [lockoutUntil, email]);
 
   function syncLockoutForEmail(targetEmail: string) {
     if (isRegister || !targetEmail.trim()) {
@@ -147,11 +162,7 @@ export function AuthForm({
     }
   }
 
-  async function triggerAuthNotify(body: {
-    type: "welcome" | "security_alert";
-    email?: string;
-    attempts?: number;
-  }) {
+  async function triggerAuthNotify(body: { type: "welcome" }) {
     try {
       await fetch("/api/auth/notify", {
         method: "POST",
@@ -267,11 +278,6 @@ export function AuthForm({
 
         const attempts = recordFailedAttempt(trimmedEmail);
         if (attempts >= LOCKOUT_MAX_ATTEMPTS) {
-          void triggerAuthNotify({
-            type: "security_alert",
-            email: trimmedEmail,
-            attempts,
-          });
           setErrorMessage(
             "Incorrect email or password. Sign-in is temporarily paused for 15 minutes after 5 failed attempts.",
           );
@@ -282,11 +288,6 @@ export function AuthForm({
       }
 
       clearFailedAttempts(trimmedEmail);
-      try {
-        document.cookie = `oss_remember_me=${rememberMe ? "1" : "0"}; path=/; max-age=${rememberMe ? 60 * 60 * 24 * 30 : 0}; SameSite=Lax`;
-      } catch {
-        // Non-blocking cookie hint
-      }
       void triggerAuthNotify({ type: "welcome" });
       router.push(redirectTo);
       router.refresh();
@@ -537,25 +538,13 @@ export function AuthForm({
         ) : null}
 
         {!isRegister ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-muted" htmlFor={rememberId}>
-              <input
-                checked={rememberMe}
-                className="size-4 rounded border border-control-border accent-accent"
-                id={rememberId}
-                onChange={(event) => setRememberMe(event.target.checked)}
-                type="checkbox"
-              />
-              <span>Remember me (30 days)</span>
-            </label>
-            <div className="flex items-center gap-3">
-              <Link className="font-medium text-accent-fg hover:underline" href="/forgot-password">
-                Forgot password?
-              </Link>
-              <Link className="font-medium text-muted hover:text-foreground hover:underline" href="/contact">
-                Get help
-              </Link>
-            </div>
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <Link className="font-medium text-accent-fg hover:underline" href="/forgot-password">
+              Forgot password?
+            </Link>
+            <Link className="font-medium text-muted hover:text-foreground hover:underline" href="/contact">
+              Get help
+            </Link>
           </div>
         ) : (
           <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-muted" htmlFor={termsId}>

@@ -117,11 +117,13 @@ export function HeroGrid({ className }: { className?: string }) {
       if (!document.hidden) scheduleDraw();
     }
 
-    const parent = canvas.parentElement;
-    window.addEventListener("resize", () => {
+    function handleResize() {
       resize();
       scheduleDraw();
-    });
+    }
+
+    const parent = canvas.parentElement;
+    window.addEventListener("resize", handleResize);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     parent?.addEventListener("pointermove", handlePointerMove, { passive: true });
     parent?.addEventListener("pointerleave", handlePointerLeave);
@@ -130,6 +132,7 @@ export function HeroGrid({ className }: { className?: string }) {
       if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
       observer.disconnect();
       visibilityObserver.disconnect();
+      window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       parent?.removeEventListener("pointermove", handlePointerMove);
       parent?.removeEventListener("pointerleave", handlePointerLeave);

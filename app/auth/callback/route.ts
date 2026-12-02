@@ -76,7 +76,6 @@ export async function GET(request: NextRequest) {
     if (
       user?.email &&
       !isGitHubLink &&
-      request.cookies.get("oss_welcome_sent")?.value !== "1" &&
       user.user_metadata?.welcome_email_sent !== true
     ) {
       const recipientName =
@@ -91,13 +90,6 @@ export async function GET(request: NextRequest) {
         toEmail: user.email,
         recipientName,
         siteUrl: request.nextUrl.origin,
-      });
-
-      response.cookies.set("oss_welcome_sent", "1", {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 365,
       });
 
       if (notifyResult.sent) {

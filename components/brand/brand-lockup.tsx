@@ -30,8 +30,8 @@ export function BrandLockup({
           className="size-full object-contain"
           height={dim.px}
           priority={priority}
+          sizes="72px"
           src="/assets/brand/logo.png"
-          unoptimized
           width={dim.px}
         />
       </span>
@@ -80,8 +80,8 @@ export function HeroEmblem({ className }: { className?: string }) {
         className="relative size-full object-contain drop-shadow-[0_14px_34px_rgba(0,0,0,0.32)]"
         height={256}
         priority
+        sizes="(min-width: 1024px) 208px, 192px"
         src="/assets/brand/logo.png"
-        unoptimized
         width={256}
       />
     </div>

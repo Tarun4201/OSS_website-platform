@@ -4,13 +4,10 @@ import { sendAuthNotification } from "@/lib/email/auth-notifications";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const requestSchema = z.object({
-  type: z.enum(["welcome", "password_updated", "security_alert"]),
-  email: z.string().email().optional(),
-  attempts: z.number().int().min(5).max(20).optional(),
+  type: z.enum(["welcome", "password_updated"]),
 });
 
-const SECURITY_ALERT_WINDOW_MS = 15 * 60 * 1000;
-const recentSecurityAlerts = new Map<string, number>();
+const sentWelcomeUserIds = new Set<string>();
 
 export async function POST(request: NextRequest) {
   let rawBody: unknown;
@@ -25,36 +22,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unsupported notification payload." }, { status: 400 });
   }
 
-  const { type, email, attempts } = parsed.data;
+  const { type } = parsed.data;
   const siteUrl = request.nextUrl.origin;
-
-  if (type === "security_alert") {
-    if (!email || !attempts || attempts < 5) {
-      return NextResponse.json({ sent: false, skipped: true }, { status: 200 });
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-    const now = Date.now();
-    const lastSentAt = recentSecurityAlerts.get(normalizedEmail);
-    if (lastSentAt && now - lastSentAt < SECURITY_ALERT_WINDOW_MS) {
-      return NextResponse.json({ sent: false, skipped: true }, { status: 200 });
-    }
-    recentSecurityAlerts.set(normalizedEmail, now);
-
-    const result = await sendAuthNotification({
-      type: "security_alert",
-      toEmail: normalizedEmail,
-      attempts,
-      siteUrl,
-    });
-    return NextResponse.json(result, { status: 200 });
-  }
 
   try {
     const supabase = await createSupabaseServerClient();
     if (!supabase) {
       return NextResponse.json({ sent: false, skipped: true }, { status: 200 });
     }
+
     const {
       data: { user },
       error,
@@ -72,7 +48,7 @@ export async function POST(request: NextRequest) {
           : user.email.split("@")[0];
 
     if (type === "welcome") {
-      if (request.cookies.get("oss_welcome_sent")?.value === "1" || user.user_metadata?.welcome_email_sent === true) {
+      if (sentWelcomeUserIds.has(user.id) || user.user_metadata?.welcome_email_sent === true) {
         return NextResponse.json({ sent: false, skipped: true }, { status: 200 });
       }
 
@@ -83,19 +59,12 @@ export async function POST(request: NextRequest) {
         siteUrl,
       });
 
-      const response = NextResponse.json(result, { status: 200 });
-      response.cookies.set("oss_welcome_sent", "1", {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 365,
-      });
-
       if (result.sent) {
+        sentWelcomeUserIds.add(user.id);
         await supabase.auth.updateUser({ data: { welcome_email_sent: true } }).catch(() => null);
       }
 
-      return response;
+      return NextResponse.json(result, { status: 200 });
     }
 
     const result = await sendAuthNotification({
